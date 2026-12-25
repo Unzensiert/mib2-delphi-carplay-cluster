@@ -28,6 +28,8 @@ As far as we could find, existing projects cover TechniSat/Preh units or Delphi 
 
 The scripts compare checksums and refuse to install on anything else. **Do not remove those checks.** Offsets and class names are specific to this build.
 
+**Please note:** This is a hobby project. I don't sell anything, I don't code or install this for anyone, and I can't check whether your car is compatible. Compare your version with the table above: if it is not exactly the same, this will not work for you.
+
 ## Status (25 December 2026)
 
 **Confirmed in the car**

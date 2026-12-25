@@ -24,4 +24,6 @@ Open an issue with: unit part number, software train, HMI version, cluster type,
 
 **Remove your VIN, serial numbers, phone numbers, addresses and any activation data first.**
 
+Please do not ask for paid work, coding, installation or a compatibility check of your car. There is none of that here.
+
 Please do not open issues about activation, SWaP/FEC codes or component protection. This project does not deal with them.

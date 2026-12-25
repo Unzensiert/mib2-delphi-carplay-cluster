@@ -26,6 +26,8 @@
 
 Die Skripte vergleichen Prüfsummen und verweigern jeden anderen Stand. **Diese Prüfungen nicht entfernen.**
 
+**Bitte beachten:** Das ist ein Hobbyprojekt. Ich verkaufe nichts, codiere und installiere nichts für andere und prüfe auch nicht, ob dein Auto passt. Vergleiche deinen Stand mit der Tabelle oben: Ist er nicht genau gleich, funktioniert es bei dir nicht.
+
 ## Stand 25.12.2026
 
 **Im Auto bestätigt**
