@@ -1,0 +1,19 @@
+# Firmware and anything derived from it must never be committed
+firmware-dump/
+work/*
+!work/*.py
+!work/*.sh
+!work/navi/
+work/navi/*
+!work/navi/dyn.py
+tools/
+*.ifs
+*.jxe
+*.jar
+*.bin
+*.so
+*.so.*
+*.class
+paket/titel-mod/dateien/
+backup/
+__pycache__/

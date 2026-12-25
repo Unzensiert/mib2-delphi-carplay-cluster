@@ -1,0 +1,2 @@
+# The head unit shell needs LF. CRLF breaks scripts and checksums.
+* text=auto eol=lf

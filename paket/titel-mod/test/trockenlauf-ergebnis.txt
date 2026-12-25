@@ -1,0 +1,84 @@
+OK    Syntax gemeinsam.sh
+OK    Syntax install.sh
+OK    Syntax aktivieren.sh
+OK    Syntax uninstall.sh
+OK    Syntax status.sh
+OK    Syntax aktualisieren.sh
+OK    Syntax navi-option.sh
+OK    install rc 0
+OK    runHMI.sh unveraendert
+OK    bundles.properties = erwartet
+OK    Lateload ,57
+OK    diff: Lateload ersetzt, letzte Zeile bekommt Zeilenende, 3 angehaengt (7 Diff-Zeilen)
+OK    Klassen da
+OK    Probestart vorgemerkt
+OK    SD-Sicherung
+OK    Geraete-Sicherung
+OK    keine Temp-Reste
+OK    zweites Modul (anruf): nur Probestart gesetzt
+OK    drittes Modul (navi): nur Probestart gesetzt
+OK    andere installierte Version verweigert
+OK    bundles.properties weiter erwartet
+OK    Rest eines Abbruchs aufgeraeumt
+OK    aktivieren ohne Probe verweigert
+OK    aktivieren nach Probe
+OK    ausschalten
+OK    navi: aktivieren ohne Probe verweigert
+OK    navi: aktivieren nach Probe
+OK    status zeigt navi
+OK    navi: ausschalten, anruf unberuehrt
+OK    status
+OK    uninstall rc 0
+OK    bundles.properties byteweise Werk
+OK    Klassen entfernt
+OK    Datenordner entfernt
+OK    runHMI.sh weiter Werk
+OK    uninstall zweimal ok
+OK    Abbruch ohne Aenderung: runHMI.sh geaendert (kombimod: ABBRUCH: runHMI.sh weicht vom Werksstand ab (4b463d00 12823): anderer Mod oder anderer Stand)
+OK    Abbruch ohne Aenderung: andere Version (kombimod: ABBRUCH: runHMI.sh: VERSION=H25.14.89 nicht gefunden)
+OK    Abbruch ohne Aenderung: bundles.properties geaendert (kombimod: ABBRUCH: bundles.properties weicht vom Werksstand ab (57487ecc 8687): anderer Mod oder anderer Stand)
+OK    Abbruch ohne Aenderung: fremder Mod im jar-Ordner (kombimod: ABBRUCH: Fremde Datei im jar-Verzeichnis: fremd.jar (anderer Mod?))
+OK    Abbruch ohne Aenderung: fremdes Klassenverzeichnis (kombimod: ABBRUCH: /tmp/tmp.eD6AK6zPxu/root/extbin/apps/hmi/HMI/jar/TestInterface-H25.14.89 existiert und stammt nicht von kombimod (wenn sicher eigener Rest: rm -rf /tmp/tmp.eD6AK6zPxu/root/extbin/apps/hmi/HMI/jar/TestInterface-H25.14.89))
+OK    Abbruch ohne Aenderung: fremder Datenordner (kombimod: ABBRUCH: /tmp/tmp.eD6AK6zPxu/root/extbin/apps/kombimod existiert und stammt nicht von kombimod (wenn sicher eigener Rest: rm -rf /tmp/tmp.eD6AK6zPxu/root/extbin/apps/kombimod))
+OK    Abbruch ohne Aenderung: Paketdatei beschaedigt (kombimod: ABBRUCH: Paketdatei beschaedigt: kombimod/titel/Kern.class)
+OK    Abbruch ohne Aenderung: pruefsummen.txt fehlt (kombimod: ABBRUCH: pruefsummen.txt fehlt)
+SKIP  zweiter HMI-Pfad (Dateisystem ohne Gross/Klein-Unterscheidung)
+OK    Abbruch ohne Aenderung: runHMI.sh fehlt (kombimod: ABBRUCH: /tmp/tmp.eD6AK6zPxu/root/extbin/apps/hmi/HMI/runHMI.sh fehlt (anderer Aufbau als erwartet))
+OK    anruf ohne Modul im Paket verweigert
+OK    navi ist ohne ausdruecklichen Aufruf aus
+OK    navi ohne Modul im Paket verweigert
+OK    unbekanntes Modul verweigert
+OK    Abbruch ohne Aenderung: pruefsummen.txt abgeschnitten (kombimod: ABBRUCH: pruefsummen.txt passt nicht zu gemeinsam.sh (Paket unvollstaendig oder veraendert))
+OK    Abbruch ohne Aenderung: Pfad mit .. in passender Liste (kombimod: ABBRUCH: unzulaessiger Pfad in pruefsummen.txt: ../../../runHMI.sh)
+OK    Abbruch ohne Aenderung: Liste ohne Activator (kombimod: ABBRUCH: pruefsummen.txt: kombimod/Activator.class fehlt)
+OK    Abbruch ohne Aenderung: anderes Skript laeuft (Sperre) (kombimod: ABBRUCH: ein anderes kombimod-Skript laeuft gerade (/tmp/tmp.eD6AK6zPxu/tmp/kombimod.sperre).)
+OK    fremde Sperre bleibt stehen
+OK    Neuinstallation ohne Werkssicherung verweigert
+OK    fehlende SD-Sicherung beim zweiten Lauf ergaenzt
+OK    Neuinstallation setzt an/probe-ok zurueck, nur Probestart
+OK    falsches gzip-Format -> Selbsttest bricht ohne Aenderung ab
+OK    Nachbildung: mkdir im Temp-Ordner scheitert
+OK    Abbruch ohne Aenderung: alte Sperre per mkdir faellt durch (kombimod: ABBRUCH: ein anderes kombimod-Skript laeuft gerade (/tmp/tmp.eD6AK6zPxu/tmp/kombimod.sperre).)
+OK    Sperre wird nach install und uninstall freigegeben
+OK    uninstall und aktivieren achten auf die Sperre
+OK    kein Skript legt Ordner unter /tmp oder /dev/shmem an
+OK    alle Aufrufe mit /bin/sh
+OK    status: Verbindung zum iPhone noch nicht bereit  (Versuch 1)
+OK    status: Senden laeuft gerade
+OK    status: Senden fehlgeschlagen, Fehler 260 (iPhone hat nicht rechtzeitig geantwortet)  (Versuch 40)
+OK    status: Senden fehlgeschlagen, Fehler 12 (kein
+OK    status: Senden fehlgeschlagen, Fehler 22 (Nach
+OK    status: Senden fehlgeschlagen, USB-Verbindung gestoert (Hinweis: Fehler 5)  (Versuch 1)
+OK    status: gesendet, iPhone hat den Empfang bestaetigt  (Versuch 1)
+OK    status: Treiberzustand und Hinweis zu -1
+OK    keine Temp-Reste in TMPDIR
+OK    kein cksum-Aufruf in Geraeteskripten
+OK    uninstall bei fremdem Stand bricht ab
+OK    uninstall erzwingen -> Werk
+OK    uninstall ohne Sicherung bricht ab, aendert nichts
+OK    status zeigt nativen Teil
+OK    uninstall schaltet nativen Navi-Teil ab
+OK    status nennt fremdes mm-ipod
+OK    fremdes mm-ipod bleibt unberuehrt
+OK    abgebrochener Rueckbau laeuft beim zweiten Mal durch
+Fehler: 0

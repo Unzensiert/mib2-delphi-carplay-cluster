@@ -1,0 +1,105 @@
+# CarPlay titles, calls and turn arrows in the VW instrument cluster – MIB2 Standard **Delphi 02xx**
+
+[Deutsch](README.de.md)
+
+> [!CAUTION]
+> **Tested in exactly one car.** It changes files on your head unit and could leave you with a dead radio. You use it entirely at your own risk.
+> Do not install it without working root access (telnet), the original firmware update at hand and a recovery plan you have **tried beforehand**.
+> Never operate the head unit or this mod while driving.
+
+## What it does
+
+| Module | Shows in the cluster | How | Risk |
+|---|---|---|---|
+| `titel` | Track title, artist and album instead of the fixed text "Apple CarPlay" | Java only | medium |
+| `anruf` | Call state and caller during CarPlay | Java only | medium |
+| `navi` | Turn arrow, distance and street name of the CarPlay route | Java + a preload library in the iPhone driver process | **high** |
+
+As far as we could find, existing projects cover TechniSat/Preh units or Delphi **08xx** (STD2 Plus). This one targets the older Delphi **02xx** navigation unit.
+
+## Supported: exactly one firmware
+
+| | |
+|---|---|
+| Unit | Discover Media, MIB2 Standard, **Delphi** (e.g. 3Q0 035 846) |
+| Train | `MST2_EU_VW_P0231D`, MU 0633 |
+| HMI | `H25.14.89` STD2Nav_EU |
+| Cluster | VW Touran 5T with a monochrome centre display |
+
+The scripts compare checksums and refuse to install on anything else. **Do not remove those checks.** Offsets and class names are specific to this build.
+
+## Status (25 December 2026)
+
+**Confirmed in the car**
+
+- All three modules start on their own after a restart.
+- Titles, pause and source changes; incoming and outgoing calls.
+- Arrows with Apple Maps and Google Maps. Left, right, straight on, roundabout, U-turn and destination are drawn correctly.
+- Telnet works as root without a password on this 02xx unit once a USB LAN adapter is plugged in.
+
+**Still open**
+
+- Long-term behaviour. It has only been running for a short time, in one car.
+- `uninstall.sh` has never been run on a real unit, only against copies of the original files.
+- The published source leaves out one small roundabout rule that is in the test car (licence reasons, see [BUILDING.md](BUILDING.md)). This variant has only been tested on a PC.
+- The iPhone sometimes reports a new distance only every few seconds (once after 15 s), so the number can jump.
+- Rarely, the caller's name stayed in the cluster after a call. Teams calls are untested.
+
+**Never rely on the arrows while driving.** They may be wrong, late or missing.
+
+## A driver bug that may affect you too
+
+The stock `ipod-drvr-iap2.so` of this firmware handles **one iAP2 packet per USB wake-up**. If two packets arrive for the same wake-up, one is left in the buffer. The unit allows the phone only one unacknowledged packet, so from then on every message waits for the phone's 2000 ms retransmission. We measured exactly that in the car: single messages 2.008 to 2.018 s apart, route data almost a minute late, and track titles 20 to 30 s late.
+
+Our library keeps reading after each wake-up until nothing is left. Messages now arrive about 7 ms apart, and titles show up quickly. mst2-cluster-nav describes the same behaviour on TechniSat units and solves it the same way. Details: [`paket/navi-mod/ANLEITUNG.md`](paket/navi-mod/ANLEITUNG.md) (German).
+
+## Safety features
+
+One-shot trial start for every module, crash counters, an SD card kill switch (`kombimod-aus`), fallback to stock identification if the phone rejects the extension, stale route data is not shown as an arrow, and a rollback of the one stock file that is changed (`bundles.properties`).
+
+## Tests on a PC
+
+- 28 tests run the native part in a small ARM interpreter **together with the original driver code**, including rejection by the phone, overflow, random messages and the 2-second bug.
+- 111 tests run the Java part against the original HMI classes, including fuzzing.
+- The install, update and uninstall scripts run against copies of the original files in bash and mksh.
+
+You need your own firmware files to run them. A few comparison tests are skipped here because they need older builds of our own library.
+
+## Contents
+
+| Path | |
+|---|---|
+| `paket/ANLEITUNG.md` | complete installation from the stock state (German) |
+| `paket/titel-mod` | Java bundle (all three modules), installer, tests |
+| `paket/navi-mod` | native part, installer, simulator tests, notes on the driver |
+| `paket/anruf-mod` | notes for the call module |
+| `paket/NOTFALL.md` | recovery steps (German) |
+| `paket/ABSTURZ-CHECKLISTE.md` | known crash causes and how each is handled (German) |
+| `work/` | helper scripts for unpacking and inspecting your own firmware |
+
+Code comments and guides are in German. Translations are welcome.
+
+## Building
+
+There are **no prebuilt binaries** here, and no VW, Delphi or Apple files. You need your own copy of the firmware. See [BUILDING.md](BUILDING.md). Reports from other cars: [TESTING.md](TESTING.md).
+
+## Shout-outs
+
+This would not exist without the people who did the hard work first. **Please star their projects:**
+
+- **[tetesh/mst2-delphi-mod](https://github.com/tetesh/mst2-delphi-mod)** – CarPlay and Android Auto on Delphi 08xx, tested in real cars. The route guidance registration, driver hook approach and decoding logic follow this project.
+- **[perkthefox/mst2-cluster-nav](https://github.com/perkthefox/mst2-cluster-nav)** by Anton Perk – CarPlay turn-by-turn on TechniSat. Our maneuver table is adapted from it. It also documents the one-packet-per-wake-up behaviour.
+- **[MrGame11/mib-std2-AAtoKombi](https://github.com/MrGame11/mib-std2-AAtoKombi)** – Android Auto to the cluster on STD2. It showed how to feed the cluster, including which directions a monochrome cluster draws. It builds on work by [adi961](https://github.com/adi961/mib2-android-auto-vc), [grajen3](https://github.com/grajen3/mib2-lsd-patching) and [andrewleech](https://github.com/andrewleech).
+- **[xPaiiN/mst2-carplay-vc](https://github.com/xPaiiN/mst2-carplay-vc)** – CarPlay titles on TechniSat.
+- **[Matze89x/mst2d-carplay-aid](https://github.com/Matze89x/mst2d-carplay-aid)** and **[SaulGoodman1337/DelphiMIB2_AppConnectPlus](https://github.com/SaulGoodman1337/DelphiMIB2_AppConnectPlus)** – Delphi findings that helped us avoid known traps.
+- **[Robpol86](https://robpol86.com/mib2_comp_media.html)** – telnet documentation. **[luka-dev/jxe2jar](https://github.com/luka-dev/jxe2jar)** – made the Java side readable.
+
+These authors are not involved in this project and have not reviewed or endorsed it. Please do not ask them for support with it.
+
+## How it was made
+
+Written largely with AI assistance (Claude, reviewed with Codex) and directed by a car owner. Read the code before you trust it.
+
+## License
+
+**Non-commercial use only.** Files carry different licences, see [LICENSE.md](LICENSE.md). No warranty, no liability. Not affiliated with Volkswagen, Delphi/Aptiv or Apple. All trademarks belong to their owners. This project does not deal with activation codes or component protection.

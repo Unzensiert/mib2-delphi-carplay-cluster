@@ -1,0 +1,33 @@
+#!/bin/sh
+# kombinav-startskript: liegt im Suchpfad vor dem Original und startet IMMER das Original.
+# Nur wenn alles passt, wird vorher libkombinav.so vorgeladen. UNGETESTET AUF HARDWARE.
+#   an     dauerhaft eingeschaltet
+#   probe  genau EIN Start mit Bibliothek; wird vorher zu "probiert" umbenannt. Geht das nicht: Original.
+O=/extbin/apps/usr/bin/mm-ipod
+D=/extbin/apps/kombinav
+R=/dev/shmem
+L=
+n=
+# Strichliste nur lesen: Steht sie schon auf xxx, wird auch keine Probe verbraucht
+if [ -f $R/kombinav.neu ]; then read n < $R/kombinav.neu; fi
+case "$n" in xxx*) voll=1 ;; *) voll= ;; esac
+if [ -z "$voll" ] && [ -f $D/libkombinav.so ] && [ ! -f $R/kombinav.abgelehnt ] &&
+   [ ! -e /sdc1/kombimod-aus ] && [ ! -e /sdc2/kombimod-aus ]; then
+  if [ -f $D/an ]; then
+    L=1
+  elif [ -f $D/probe ]; then
+    mv $D/probe $D/probiert 2>/dev/null
+    if [ -f $D/probiert ] && [ ! -e $D/probe ]; then
+      sync
+      L=1
+    fi
+  fi
+fi
+if [ -n "$L" ]; then
+  if echo "x$n" > $R/kombinav.neu; then
+    KOMBINAV=1
+    LD_PRELOAD=$D/libkombinav.so
+    export KOMBINAV LD_PRELOAD
+  fi
+fi
+exec $O "$@"
