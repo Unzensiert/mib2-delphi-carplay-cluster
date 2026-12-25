@@ -98,7 +98,9 @@ These authors are not involved in this project and have not reviewed or endorsed
 
 ## How it was made
 
-Written largely with AI assistance (Claude, reviewed with Codex) and directed by a car owner. Read the code before you trust it.
+Built with Claude and Codex, directed and tested by a car owner. Read the code before you trust it. The whole story, including design decisions and wrong turns: [HISTORY.md](HISTORY.md).
+
+**Want to test or improve it?** You are very welcome, see [TESTING.md](TESTING.md).
 
 ## License
 

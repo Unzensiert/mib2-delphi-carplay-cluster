@@ -56,6 +56,7 @@ Unsere Bibliothek liest nach jedem Weckruf weiter, bis nichts mehr wartet. Danac
 - [Neuinstallation vom Werksstand](paket/ANLEITUNG.md)
 - [Notfall und Rückbau](paket/NOTFALL.md), **zuerst lesen**
 - Module: [Titel](paket/titel-mod/ANLEITUNG.md), [Anrufe](paket/anruf-mod/ANLEITUNG.md), [Pfeile](paket/navi-mod/ANLEITUNG.md)
+- [Wie das Projekt entstanden ist](HISTORY.md), mit Gründen, Zwischenständen und Irrwegen (Englisch)
 - [Selbst bauen](BUILDING.md) (Englisch). Fertige Binärdateien und Dateien von VW, Delphi oder Apple gibt es hier **nicht**, du brauchst deine eigene Firmware.
 
 ## Vorbilder und Lizenz
