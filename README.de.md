@@ -55,9 +55,12 @@ Unsere Bibliothek liest nach jedem Weckruf weiter, bis nichts mehr wartet. Danac
 
 ## Anleitung
 
-- [Neuinstallation vom Werksstand](paket/ANLEITUNG.md)
-- [Notfall und Rückbau](paket/NOTFALL.md), **zuerst lesen**
-- Module: [Titel](paket/titel-mod/ANLEITUNG.md), [Anrufe](paket/anruf-mod/ANLEITUNG.md), [Pfeile](paket/navi-mod/ANLEITUNG.md)
+Die Anleitungen sind auf Englisch, die Skripte melden sich auf Deutsch.
+
+- [Alle technischen Befunde](FINDINGS.md): CarPlay-Daten, Kombi-Protokoll, Pfeile, Treiberfallen
+- [Neuinstallation vom Werksstand](paket/INSTALL.md)
+- [Notfall und Rückbau](paket/RECOVERY.md), **zuerst lesen**
+- Module: [Titel](paket/titel-mod/INSTALL.md), [Anrufe](paket/anruf-mod/INSTALL.md), [Pfeile](paket/navi-mod/INSTALL.md)
 - [Wie das Projekt entstanden ist](HISTORY.md), mit Gründen, Zwischenständen und Irrwegen (Englisch)
 - [Selbst bauen](BUILDING.md) (Englisch). Fertige Binärdateien und Dateien von VW, Delphi oder Apple gibt es hier **nicht**, du brauchst deine eigene Firmware.
 

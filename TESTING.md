@@ -7,14 +7,14 @@ It runs in exactly one car so far. Reports from other units with the same firmwa
 - Exactly `MST2_EU_VW_P0231D` / `H25.14.89` STD2Nav_EU
 - Working root shell, checked **before** installing anything
 - The original firmware update on an SD card, and a stable power supply
-- You can read the German guides, or translate them carefully
+- You have read the guides completely. The scripts print German messages; the guides explain the important ones
 
 ## Order
 
 1. Root access only, nothing installed. Does telnet work on your unit? **This alone is already a useful report.**
 2. `titel` (Java only), then watch the unit for 15 minutes
 3. `anruf`
-4. `navi`, last, following `paket/navi-mod/ANLEITUNG.md`
+4. `navi`, last, following `paket/navi-mod/INSTALL.md`
 
 Stop at the first surprise and report it.
 

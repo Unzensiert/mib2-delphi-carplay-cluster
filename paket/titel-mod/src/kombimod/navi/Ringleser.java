@@ -5,7 +5,7 @@ import java.io.RandomAccessFile;
 import java.util.zip.CRC32;
 
 /**
- * Liest /dev/shmem/kombinav.ring nach paket/navi-mod/SCHNITTSTELLE.md (nur lesend, Big Endian).
+ * Liest /dev/shmem/kombinav.ring nach paket/navi-mod/INTERFACE.md (nur lesend, Big Endian).
  * Je Aufruf von lesen() hoechstens so viele Slots, wie der Ring hat, also keine Endlosschleife. Wirft nie.
  * Nur vom Arbeitsthread benutzen. Zeit = die nie rueckwaerts laufende Uhr des Kerns (ms).
  */

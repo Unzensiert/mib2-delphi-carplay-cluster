@@ -109,7 +109,7 @@ km_werkzeuge() {
 
 # "CRC LAENGE" einer Datei, leer wenn nicht lesbar
 # Pruefsumme "crc32hex laenge" einer Datei, leer wenn nicht lesbar oder Ausgabe unerwartet.
-# Ohne awk (awk ist auf MIB2 schon abgestuerzt, siehe ABSTURZ-CHECKLISTE.md, und
+# Ohne awk (awk ist auf MIB2 schon abgestuerzt, siehe CRASH-CHECKLIST.md, und
 # codex-delphi-recherche.md Nr. 11): gzip-Ausgabe in eine Temp-Datei, Zeilen per read zerlegen.
 km_ck() {
   [ -f "$1" ] || { echo ""; return; }

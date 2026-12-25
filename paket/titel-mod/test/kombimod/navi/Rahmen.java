@@ -5,7 +5,7 @@ import java.io.File;
 import java.io.RandomAccessFile;
 import java.util.zip.CRC32;
 
-/** Baut Ringdateien und iAP2-Nutzdaten wie der C-Teil (SCHNITTSTELLE.md). */
+/** Baut Ringdateien und iAP2-Nutzdaten wie der C-Teil (INTERFACE.md). */
 final class Rahmen {
     final File datei;
     private RandomAccessFile f;

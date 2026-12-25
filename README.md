@@ -53,7 +53,7 @@ The scripts compare checksums and refuse to install on anything else. **Do not r
 
 The stock `ipod-drvr-iap2.so` of this firmware handles **one iAP2 packet per USB wake-up**. If two packets arrive for the same wake-up, one is left in the buffer. The unit allows the phone only one unacknowledged packet, so from then on every message waits for the phone's 2000 ms retransmission. We measured exactly that in the car: single messages 2.008 to 2.018 s apart, route data almost a minute late, and track titles 20 to 30 s late.
 
-Our library keeps reading after each wake-up until nothing is left. Messages now arrive about 7 ms apart, and titles show up quickly. mst2-cluster-nav describes the same behaviour on TechniSat units and solves it the same way. Details: [`paket/navi-mod/ANLEITUNG.md`](paket/navi-mod/ANLEITUNG.md) (German).
+Our library keeps reading after each wake-up until nothing is left. Messages now arrive about 7 ms apart, and titles show up quickly. mst2-cluster-nav describes the same behaviour on TechniSat units and solves it the same way. Details: [`paket/navi-mod/INSTALL.md`](paket/navi-mod/INSTALL.md).
 
 ## Safety features
 
@@ -71,15 +71,16 @@ You need your own firmware files to run them. A few comparison tests are skipped
 
 | Path | |
 |---|---|
-| `paket/ANLEITUNG.md` | complete installation from the stock state (German) |
+| [`FINDINGS.md`](FINDINGS.md) | **what we found out**: CarPlay data fields, cluster protocol, arrow codes, driver traps |
+| `paket/INSTALL.md` | complete installation from the stock state |
 | `paket/titel-mod` | Java bundle (all three modules), installer, tests |
 | `paket/navi-mod` | native part, installer, simulator tests, notes on the driver |
 | `paket/anruf-mod` | notes for the call module |
-| `paket/NOTFALL.md` | recovery steps (German) |
-| `paket/ABSTURZ-CHECKLISTE.md` | known crash causes and how each is handled (German) |
+| `paket/RECOVERY.md` | recovery steps, **read this first** |
+| `paket/CRASH-CHECKLIST.md` | known crash causes and how each is handled |
 | `work/` | helper scripts for unpacking and inspecting your own firmware |
 
-Code comments and guides are in German. Translations are welcome.
+The guides are in English. Code comments and the messages printed by the scripts are still in German; the guides explain the important ones.
 
 ## Building
 

@@ -137,7 +137,7 @@ if [ -n "$KM_SCHON" ]; then
   for km_k in "$KM_DATA/backup/bundles.properties.orig" "$KM_SRC/backup/bundles.properties.orig"; do
     [ -z "$KM_B" ] && [ "$(km_ck "$km_k")" = "$KM_BP_CK" ] && KM_B=$km_k
   done
-  [ -n "$KM_B" ] || km_abbruch "bundles.properties ist schon umgestellt, aber keine unversehrte Werkssicherung gefunden. Erst NOTFALL.md Stufe 2."
+  [ -n "$KM_B" ] || km_abbruch "bundles.properties ist schon umgestellt, aber keine unversehrte Werkssicherung gefunden. Erst RECOVERY.md, level 2."
   for km_k in "$KM_DATA/backup/bundles.properties.orig" "$KM_SRC/backup/bundles.properties.orig"; do
     if [ "$(km_ck "$km_k")" != "$KM_BP_CK" ]; then
       mkdir -p "${km_k%/*}" && cp -p "$KM_B" "$km_k.neu" && [ "$(km_ck "$km_k.neu")" = "$KM_BP_CK" ] &&
@@ -235,7 +235,7 @@ if [ -z "$KM_SCHON" ]; then
       rm -rf "$KM_CLS"
       km_abbruch "bundles.properties nach dem Ersetzen unerwartet; Werksstand wiederhergestellt"
     fi
-    km_abbruch "bundles.properties unerwartet UND Wiederherstellung nicht bestaetigt ($(km_ck "$KM_BP")). Klassen und Sicherungen bleiben. Sofort /bin/sh $KM_SRC/uninstall.sh erzwingen oder NOTFALL.md Stufe 2."
+    km_abbruch "bundles.properties unerwartet UND Wiederherstellung nicht bestaetigt ($(km_ck "$KM_BP")). Klassen und Sicherungen bleiben. Sofort /bin/sh $KM_SRC/uninstall.sh erzwingen oder RECOVERY.md, level 2."
   fi
   km_meldung "bundles.properties ergaenzt (Bundle 57)"
 fi

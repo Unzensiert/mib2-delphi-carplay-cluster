@@ -1,112 +1,112 @@
-# Navi-Mod, Java-Teil (`kombimod.navi`)
+# Navi mod, Java part (`kombimod.navi`)
 
-**Läuft im Testauto dauerhaft (Stand 25.12.2026).** Der native Teil (Ring, Treiber) gehört nicht hierher, siehe `SCHNITTSTELLE.md`.
+**Runs permanently in the test car (as of 25.12.2026).** The native part (ring, driver) is not covered here, see `INTERFACE.md`.
 
-Quellen: `paket/titel-mod/src/kombimod/navi/`, gemeinsames Bundle 57 mit Titel und Anruf. Eigener Schalter `navi`, **standardmäßig aus**. Einschalten wie bei den anderen Modulen: `install.sh navi` (ein Probestart), danach `aktivieren.sh navi`. Fehlt der Ring, sendet das Modul nichts.
+Sources: `paket/titel-mod/src/kombimod/navi/`, shared bundle 57 with track titles and call. Own switch `navi`, **off by default**. Switch it on like the other modules: `install.sh navi` (one trial start), then `aktivieren.sh navi`. If the ring is missing, the module sends nothing.
 
-## Wie die Werksnavigation das Kombi speist (belegt, dekompiliert)
+## How the stock navigation feeds the cluster (proven, decompiled)
 
-| BAP LSG 50 | Klasse in `de.vw.mib.bap.mqbab2.navsd.functions` | liest |
+| BAP LSG 50 | Class in `de.vw.mib.bap.mqbab2.navsd.functions` | reads |
 |---|---|---|
-| 17 RGStatus | `RGStatus` | 732 (0 aus, 1 Führung, 2 Berechnung), 733 (Störung → 0) |
-| 18 DistanceToNextManeuver | `DistanceToNextManeuver` | 732, Liste 741, Liste 751, Einheit 1584 |
-| 20 TurnToInfo | `TurnToInfo` | nur Liste 744 |
-| 21 / 22 Ziel | `DistanceToDestination`, `TimeToDestination` | 732, Listen 749 bzw. 750 / 1110060, Zeitart 1110059 |
-| 23 ManeuverDescriptor | `ManeuverDescriptor` | 732, Liste 751 |
-| 24 LaneGuidance | `LaneGuidance` | 732, 731, Liste 742 |
-| 38 InfoStates | `InfoStates.anN()` | **6, sobald 3010002 (CarPlay-Navi) oder 3110002 (Android Auto) gesetzt ist** |
-| 39 ActiveRgType | `ActiveRgType` | 1110044 ≠ 0 → 3 (Kartenbild), sonst Vorgabe des Kombis (255) |
+| 17 RGStatus | `RGStatus` | 732 (0 off, 1 guidance, 2 calculation), 733 (fault → 0) |
+| 18 DistanceToNextManeuver | `DistanceToNextManeuver` | 732, list 741, list 751, unit 1584 |
+| 20 TurnToInfo | `TurnToInfo` | only list 744 |
+| 21 / 22 destination | `DistanceToDestination`, `TimeToDestination` | 732, lists 749 and 750 / 1110060 respectively, time type 1110059 |
+| 23 ManeuverDescriptor | `ManeuverDescriptor` | 732, list 751 |
+| 24 LaneGuidance | `LaneGuidance` | 732, 731, list 742 |
+| 38 InfoStates | `InfoStates.anN()` | **6 as soon as 3010002 (CarPlay navigation) or 3110002 (Android Auto) is set** |
+| 39 ActiveRgType | `ActiveRgType` | 1110044 ≠ 0 → 3 (map image), otherwise the cluster's default (255) |
 
-- Quelle der Listen: `asl.internal.navigation.bap.HsmTargetBap` und `navbap.api.impl.ASLNavBAPAPIImpl`. 732 setzen die Zustände in `navigation.guidance.main` (`StateGuidanceActiveIdle`, `StateCalculationPrepare` usw.).
-- Übernimmt CarPlay die Führung, setzt `asl.internal.carplay.common.CarPlayModeHandling` 3010002 auf true und ruft `stopGuidance(6)` für die Werksnavigation auf. InfoStates meldet dann 6, „Navigation auf mobilem Gerät aktiv“.
+- Source of the lists: `asl.internal.navigation.bap.HsmTargetBap` and `navbap.api.impl.ASLNavBAPAPIImpl`. 732 is set by the states in `navigation.guidance.main` (`StateGuidanceActiveIdle`, `StateCalculationPrepare` etc.).
+- When CarPlay takes over guidance, `asl.internal.carplay.common.CarPlayModeHandling` sets 3010002 to true and calls `stopGuidance(6)` for the stock navigation. InfoStates then reports 6, „Navigation auf mobilem Gerät aktiv“ (navigation active on mobile device).
 
-## Schreibweg
+## Write path
 
-Vorbild ist der Titel-Mod: keine Werksklasse überschattet, **der HMI-Datenpool wird nicht beschrieben**. Andere Nutzer von 732/741/751 merken nichts.
+The model is the title mod: no stock class is shadowed, **the HMI data pool is not written to**. Other users of 732/741/751 notice nothing.
 
-1. `RGStatus` beobachtet 732. Über `ServiceManager.serviceManager.dataPool` → `BAPStageObserver` → Stage → Kontext findet der Mod die Datenbasis `BAPNavSDDataPool` (LSG 50 geprüft). Alle Funktionen kommen dann aus dem öffentlichen `getStage(n)`. TurnToInfo hängt nur an einer Liste und wäre anders nicht auffindbar.
-2. Nur während eine CarPlay-Route angezeigt wird, steht in acht Stages (17, 18, 20–23, 38, 39) ein durchreichender `Kontext` vor dem Werkskontext. Er ersetzt Werte in Statusmeldungen. So überschreibt die Serie die Pfeile nicht, und InfoStates 6 wird zu 0.
-3. Gesendet wird wie in der Serie über `getPropertyListener(stage).statusProperty(...)`. `AbstractBAPDataPool` vergleicht dort mit dem letzten Wert und schickt nur Änderungen. RGStatus kommt zuletzt.
-4. Alles läuft auf dem BAP-Thread (`threadSwitchingTarget`, `BAPActivator` Zeile 134). Es ist höchstens ein Auftrag unterwegs (dazu beim Abschalten ein eigener Rückbau-Auftrag), Mindestabstand 500 ms (Zurücknehmen sofort).
+1. `RGStatus` observes 732. Via `ServiceManager.serviceManager.dataPool` → `BAPStageObserver` → stage → context, the mod finds the data base `BAPNavSDDataPool` (LSG 50 checked). All functions then come from the public `getStage(n)`. TurnToInfo depends only on a list and could not be found any other way.
+2. Only while a CarPlay route is shown, a pass-through `Kontext` sits in front of the stock context in eight stages (17, 18, 20–23, 38, 39). It replaces values in status messages. This way the stock software does not overwrite the arrows, and InfoStates 6 becomes 0.
+3. Sending works as in the stock software, via `getPropertyListener(stage).statusProperty(...)`. There, `AbstractBAPDataPool` compares with the last value and sends only changes. RGStatus comes last.
+4. Everything runs on the BAP thread (`threadSwitchingTarget`, `BAPActivator` line 134). At most one job is in progress (plus a separate roll-back job when switching off), minimum interval 500 ms (withdrawing is immediate).
 
-**Vorrang der Werksnavigation:** Bei jeder Meldung wird 732 geprüft. Ist es ≠ 0 (auch Berechnung), gehen Werkswerte durch, der Arbeitsthread baut danach alles zurück. Endet die Werksführung, kommt CarPlay nach gut 2 s zurück.
+**Priority of the stock navigation:** 732 is checked on every message. If it is ≠ 0 (calculation included), stock values pass through, and the worker thread then rolls everything back. When stock guidance ends, CarPlay comes back after a good 2 s.
 
-**Zurücknehmen** (Route zu Ende, Neuberechnung, Herzschlag > 5 s, neue Generation, Ablehnung, 120 s Stille, Modul aus): Werkskontexte zurück, dann `process(-1)` jeder Werksfunktion. Wirft eine davon, wird ihr leerer Grundwert gesendet.
+**Withdrawing** (route finished, recalculation, heartbeat > 5 s, new generation, rejection, 120 s of silence, module off): stock contexts are put back, then `process(-1)` of every stock function. If one of them throws, its empty base value is sent.
 
-**Abschaltung:** 20 Fehler schalten das Modul für diese Laufzeit ab. Der Wächter legt dann wie bei Titel und Anruf `navi-aus-grund` an, das Modul **bleibt also auch nach dem Neustart aus**, bis `install.sh navi` erneut läuft.
+**Shutdown:** 20 errors switch the module off for this runtime. As with track titles and call, the watchdog then creates `navi-aus-grund`. The module therefore **stays off after the restart too**, until `install.sh navi` is run again.
 
-**Abschalten bei stehendem Arbeitsthread:** `stop()` reiht bei Navi und Anruf zusätzlich selbst einen Rückbau auf dem BAP-Thread ein. Ab `stop()` ersetzt der Kontext nichts mehr.
+**Switching off while the worker thread is stuck:** for navi and call, `stop()` additionally queues a roll-back on the BAP thread itself. From `stop()` on, the context no longer replaces anything.
 
-**Absturzschutz beim Anzeigen:** Das Einschwingen (60 s nach dem Start) ist meist vorbei, bevor die erste Route kommt. Deshalb gibt es einen zweiten, dauerhaften Zähler im Datenordner:
+**Crash protection while showing:** The settling phase (60 s after the start) is usually over before the first route comes. That is why there is a second, persistent counter in the data folder:
 
-- Direkt vor dem ersten Einbau schreibt der Arbeitsthread `navi-zeigt-busy` (mit `sync`). Klappt das nicht, wird nichts angezeigt. Vorher prüft ein Auftrag nur lesend, ob überhaupt gezeigt werden kann (`Ausgabe.BEREIT`). Führt die Werksnavigation, entsteht keine Marke.
-- Nach insgesamt 60 s Anzeige verschwinden `navi-zeigt-busy` und `navi-zeigt-fehl`, in diesem Start kommt keine neue Marke. Wird die Route vorher regulär zurückgenommen, verschwinden sie 5 s danach; die nächste Route setzt dann eine neue.
-- Liegt die Marke beim nächsten Start noch da und ist sie jünger als 10 min, zählt `navi-zeigt-fehl` hoch. Beim dritten Mal in Folge schaltet der Wächter `navi` ab (`navi-aus-grund`). Einzelnes Zündung-aus während einer Route schaltet nichts ab.
+- Directly before the first installation into the stages, the worker thread writes `navi-zeigt-busy` (with `sync`). If that fails, nothing is shown. Before that, a read-only job checks whether anything can be shown at all (`Ausgabe.BEREIT`). If the stock navigation is guiding, no marker is created.
+- After a total of 60 s of display, `navi-zeigt-busy` and `navi-zeigt-fehl` disappear, and no new marker is created during this start. If the route is withdrawn normally before that, they disappear 5 s later; the next route then sets a new one.
+- If the marker is still there at the next start and is younger than 10 min, `navi-zeigt-fehl` counts up. The third time in a row, the watchdog switches `navi` off (`navi-aus-grund`). A single ignition-off during a route switches nothing off.
 
-**Uhrsprung:** `laeuft()` glaubt in allen drei Modulen einem Stillstand erst beim dritten Mal. Das Einschwingen zählt 30 Durchläufe zu 2 s statt der Systemuhr.
+**Clock jump:** In all three modules, `laeuft()` only believes a standstill the third time. The settling phase counts 30 passes of 2 s instead of using the system clock.
 
-**Protokoll:** Die Statuszeile nennt zusätzlich den Werkswert 3010002 (CarPlay-Navigation) mit „an“ oder „aus“, neu bei jedem Wechsel. Er wird nur gelesen und beeinflusst nichts. Gelesen wird er nur, während eine Route ansteht.
+**Log:** The status line also gives the stock value 3010002 (CarPlay navigation) as „an“ (on) or „aus“ (off), again at every change. It is only read and influences nothing. It is read only while a route is pending.
 
-## Was angezeigt wird
+## What is shown
 
-- Pfeil ab 1000 m vor dem Manöver (bei 130 km/h rund 28 s), vorher „Straße folgen“. Fehlt nach einem Schrittwechsel die Entfernung, zählt bis zu 5 s die Anfangsentfernung des Schritts; ist auch die unbekannt, kommt der Pfeil sofort. Dazu Entfernung, nächste Straße (sonst Anweisung), Zielentfernung, Rest- oder Ankunftszeit nach Werkseinstellung.
-- Richtungen nur 0 / 64 / 192, alles andere wird darauf gerundet. Leicht, normal und scharf rechts sehen also gleich aus. Eine Kreiselausfahrt bei 45° zeigt zur Seite. „Zurück“ (128) wird zum Wendesymbol, auch ab der 4. Kreiselausfahrt ohne Winkel (bei Kreiseln mit fünf oder mehr Armen nur eine Näherung).
-- Die Kreiseltypen 28 bis 46 werden mit bekanntem Winkel ungleich 0 als Kreisel mit Winkelrichtung gezeigt. Typ 6 („in den Kreisel“) erscheint als normaler Abbiegepfeil.
-- 120 s ohne Status: ausgeblendet. Die Schritte bleiben gespeichert, der nächste Status bringt die Anzeige zurück.
-- Kein Balken: Bei H25 gilt die Entfernung als ungültig, sobald er an ist (`DistanceToNextManeuver.a`).
-- Keine Spurpfeile (0x5204 wird ignoriert).
-- Unbekannter Schritt oder Typ: „keine Information“, kein geratener Pfeil.
-- Nach einer Lücke, einer unstimmigen Nachricht oder vom Treiber verworfenen Nachrichten wird nichts angezeigt, bis ein neuer Status kommt. Fehlt darin der Schritt-Index, bleibt der Pfeil bis zum nächsten Schrittwechsel weg.
+- Arrow from 1000 m before the maneuver (about 28 s at 130 km/h), before that "follow the road". If the distance is missing after a step change, the initial distance of the step counts for up to 5 s; if that is unknown too, the arrow comes immediately. In addition: distance, next street (otherwise the instruction), distance to destination, remaining time or arrival time according to the setting of the stock system.
+- Directions only 0 / 64 / 192, everything else is rounded to these. Slight, normal and sharp right therefore look the same. A roundabout exit at 45° points to the side. "Back" (128) becomes the U-turn symbol, also from the 4th roundabout exit on without an angle (for roundabouts with five or more arms this is only an approximation).
+- Roundabout types 28 to 46 are shown as a roundabout with the angle direction if the angle is known and not 0. Type 6 ("enter the roundabout") appears as a normal turn arrow.
+- 120 s without a status: hidden. The steps stay stored, the next status brings the display back.
+- No bar: on H25 the distance counts as invalid as soon as the bar is on (`DistanceToNextManeuver.a`).
+- No lane arrows (0x5204 is ignored).
+- Unknown step or type: "no information", no guessed arrow.
+- After a gap, an inconsistent message or messages dropped by the driver, nothing is shown until a new status comes. If the step index is missing in it, the arrow stays away until the next step change.
 
-## Emoji-Filter (`kombimod.titel.Text`, gilt für alle drei Module)
+## Emoji filter (`kombimod.titel.Text`, applies to all three modules)
 
-Entfernt werden Zeichen außerhalb der BMP und die vorgegebenen Symbolbereiche, dazu U+2300–23FF (⌚ ⏰ ⏩), die in der Vorgabe fehlten. Sie zählen als Leerraum. Nicht erfasst sind einzelne ältere Symbole wie ▶ (U+25B6) und ™. Bleibt nichts übrig: Titel → „Apple CarPlay“, Anrufer → leerer Name mit Nummer, Straße → leere Zeile, Pfeil bleibt.
+Removed are characters outside the BMP and the specified symbol ranges, plus U+2300–23FF (⌚ ⏰ ⏩), which were missing from the specification. They count as white space. Not covered are some older symbols such as ▶ (U+25B6) and ™. If nothing is left: title → "Apple CarPlay", caller → empty name with number, street → empty line, the arrow stays.
 
-## Neu am 25.12.2026: Optionen, Testbilder, Protokoll
+## New on 25.12.2026: options, test images, log
 
-- `Option`: sechs Sendevarianten (Tabelle in `ANLEITUNG.md`). Gelesen alle 2 s aus `/dev/shmem/kombimod-navi-option` (bis zum Neustart), sonst `/extbin/apps/kombimod/navi-option`. Fehlt beides oder steht Unsinn darin: 1. Beim Wechsel geht erst alles auf Werk zurück, dann beginnt die neue Variante.
-- Testbilder: Datei `/dev/shmem/kombimod-navi-test`, leer = alle reihum, 1 bis 6 = ein Bild. Höchstens 6 Minuten. Echte Route und Werksnavigation gehen vor.
-- `Bericht`: `/dev/shmem/kombimod-navi.log` (höchstens 48 KiB je Radiostart) und `.stand`, immer an. Nur Zustände, Nummern, Meter und Zähler, keine Namen. „T…“ ist die Empfangszeit im Treiber in ms: Damit lässt sich sehen, ob Nachrichten verspätet ankommen.
-- Zustand 6 oder 1 ohne brauchbaren Schritt: „Straße folgen“ statt nichts bzw. „keine Information“.
-- Warum bisher anders: Vorbild war die Werksnavigation. Sie überlässt dem Kombi die Anzeigeart (39), und bei H25 gilt die Meterzahl als ungültig, sobald der Balken an ist.
+- `Option`: six sending variants (table in `INSTALL.md`). Read every 2 s from `/dev/shmem/kombimod-navi-option` (until the restart), otherwise `/extbin/apps/kombimod/navi-option`. If both are missing or contain nonsense: 1. On a change, everything first goes back to stock, then the new variant begins.
+- Test images: file `/dev/shmem/kombimod-navi-test`, empty = all in turn, 1 to 6 = one image. At most 6 minutes. A real route and the stock navigation take priority.
+- `Bericht`: `/dev/shmem/kombimod-navi.log` (at most 48 KiB per head unit start) and `.stand`, always on. Only states, numbers, metres and counters, no names. „T…“ is the time of reception in the driver in ms: this shows whether messages arrive late.
+- State 6 or 1 without a usable step: "follow the road" instead of nothing or "no information" respectively.
+- Why it was different before: the model was the stock navigation. It leaves the display type (39) to the cluster, and on H25 the metre value counts as invalid as soon as the bar is on.
 
-## ANNAHMEN und was der Test im Auto ergab
+## ASSUMPTIONS and what the test in the car showed
 
-1. Bestätigt: Bedeutung der TLV-Felder in 0x5201/0x5202 wie bei tetesh.
-2. Bestätigt für Option 4: Das Mono-Kombi zeichnet die Elemente 3, 11, 13, 21 und 25 mit 0 / 64 / 192 richtig.
-3. Beides geht: Pfeile erschienen mit ActiveRgType 0 (Optionen 2 und 4) und auch mit 255 (Option 3).
-4. Bestätigt: Das Kombi nimmt RGStatus 1 ohne Zutun der Werksnavigation an.
-5. Schaltet das Kombi die Zielführung selbst ab (RG_ActDeact, Funktion 34), wirkt das nicht auf die CarPlay-Anzeige.
-6. Wie flüssig der Wechsel aussieht: Bei einer Neuberechnung (Zustand 3, 4, 5) kann kurz „Navigation auf mobilem Gerät aktiv“ erscheinen. Dasselbe gilt im Zustand 6, wenn nach einem Schrittwechsel die Entfernung noch fehlt. Beides ist bis zur ersten Fahrt absichtlich so belassen.
+1. Confirmed: meaning of the TLV fields in 0x5201/0x5202 as in tetesh.
+2. Confirmed for option 4: the mono cluster draws elements 3, 11, 13, 21 and 25 with 0 / 64 / 192 correctly.
+3. Both work: arrows appeared with ActiveRgType 0 (options 2 and 4) and also with 255 (option 3).
+4. Confirmed: the cluster accepts RGStatus 1 without any involvement of the stock navigation.
+5. If the cluster itself switches route guidance off (RG_ActDeact, function 34), this has no effect on the CarPlay display.
+6. How smooth the change looks: during a recalculation (state 3, 4, 5), „Navigation auf mobilem Gerät aktiv“ (navigation active on mobile device) can appear briefly. The same applies in state 6 if the distance is still missing after a step change. Both are deliberately left this way.
 
-## Tests (PC, HotSpot JDK 8 mit `-Xverify:all`)
+## Tests (PC, HotSpot JDK 8 with `-Xverify:all`)
 
-Aufruf: `bash work/test-navi.sh`, Protokoll `work/test-navi-ergebnis.txt`. Skripte: `bash work/trocken-navi.sh`.
+Call: `bash work/test-navi.sh`, log `work/test-navi-ergebnis.txt`. Scripts: `bash work/trocken-navi.sh`.
 
-| Test | Ergebnis (wörtlich) |
+| Test | Result (verbatim) |
 |---|---|
 | `TextTest` | `OK (9 tests)` |
 | `titel.EinbauTest` | `OK (11 tests)` |
 | `WaechterTest` | `OK (15 tests)` |
 | `AnrufTest` | `OK (13 tests)` |
-| `navi.RouteTest`, darin Fuzzing Dekoder 60.000 und Ringleser 25.000 Eingaben | `OK (33 tests)` |
+| `navi.RouteTest`, including fuzzing of the decoder with 60,000 and the ring reader with 25,000 inputs | `OK (33 tests)` |
 | `navi.NaviEinbauTest` | `OK (30 tests)` |
-| Trockenlauf bash | 82 OK, Update-Skript 35 OK, `Fehler: 0` |
-| Trockenlauf mksh | 82 OK, Update-Skript 35 OK, `Fehler: 0` |
+| Dry run bash | 82 OK, update script 35 OK, `Fehler: 0` (errors: 0) |
+| Dry run mksh | 82 OK, update script 35 OK, `Fehler: 0` (errors: 0) |
 
-Stand 25.12.2026 mit 32 Klassen. mksh ist mit der pdksh des Radios eng verwandt, aber nicht dieselbe Shell. Tests nacheinander laufen lassen: Auf einem ausgelasteten PC kommt der Arbeitsthread sekundenlang nicht dran.
+As of 25.12.2026 with 32 classes. mksh is closely related to the pdksh of the head unit, but it is not the same shell. Run the tests one after another: on a busy PC the worker thread does not get its turn for seconds.
 
-Gegenprobe (`work/mutation-navi.py`, Protokoll `work/mutation-navi.txt`): neun Stellen einzeln kaputt gemacht (Vorrang zweimal, Rückbau zweimal, Sendebremse, Rückbau in `stop()`, Ersetzen nach `stop()`, Absturzmarke nicht geschrieben, Marke nach 60 s nicht gelöscht). `NaviEinbauTest` schlägt jedes Mal an.
+Cross-check (`work/mutation-navi.py`, log `work/mutation-navi.txt`): nine places were broken one at a time (priority twice, roll-back twice, send throttle, roll-back in `stop()`, replacing after `stop()`, crash marker not written, marker not deleted after 60 s). `NaviEinbauTest` detects it every time.
 
-`NaviEinbauTest` nutzt die echten Klassen `BAPNavSDDataPool`, `AbstractBAPDataPool`, alle acht Funktionen, `BAPStageObserver`, `ASLDatapoolImpl`, die Statusklassen samt `serialize()` und `FixFormatImpl`. **Nachgebildet** sind Dispatcher, Thread-Umschalter, Konfiguration und der Inhalt der Werkslisten. Die Ankunftszeit ließ sich nur im Ausweichfall prüfen (Systemdienst fehlt am PC).
+`NaviEinbauTest` uses the real classes `BAPNavSDDataPool`, `AbstractBAPDataPool`, all eight functions, `BAPStageObserver`, `ASLDatapoolImpl`, the status classes including `serialize()`, and `FixFormatImpl`. **Simulated** are the dispatcher, the thread switcher, the configuration and the content of the stock lists. The arrival time could only be checked in the fallback case (the system service is missing on the PC).
 
-## Lizenzen
+## Licences
 
-Dekodierlogik nach tetesh/mst2-delphi-mod (PolyForm Noncommercial), Manövertabelle nach mst2-cluster-nav (CC BY-NC-SA 4.0), Näherungsregel nach AAtoKombi (CC BY-NC 4.0). Nur nicht-kommerziell, siehe `LICENSE.md`.
+Decoding logic based on tetesh/mst2-delphi-mod (PolyForm Noncommercial), maneuver table based on mst2-cluster-nav (CC BY-NC-SA 4.0), proximity rule based on AAtoKombi (CC BY-NC 4.0). Non-commercial use only, see `LICENSE.md`.
 
-## Änderungen vom 25.12.2026 (navi-mod-neu-3)
+## Changes of 25.12.2026 (navi-mod-neu-3)
 
-- `Ringleser` nimmt Ringe mit 48 (Treiberteil bis 4149014d) und 128 Plätzen.
-- `Route.stau()`: Drei Abstände nacheinander von 2004 bis 2030 ms oder dem 2- bis 5-Fachen davon (Uhr des Treibers) heißen Rückstau. Dann „Straße folgen“ ohne Meter und Text, bis der erste andere Abstand kommt. Stille oder gleich bleibende Meter (Ampel) lösen nichts aus.
-- Wenden (Typ 4, 18, 19, 26) richtet sich nur nach der Verkehrsseite, nie nach dem Winkel.
-- `Bericht`: Beginn und Ende eines Rückstaus, nachgeholte und verworfene Pakete, Verkehrsseite je Manöver.
+- `Ringleser` accepts rings with 48 slots (driver part up to 4149014d) and with 128 slots.
+- `Route.stau()`: three consecutive intervals of 2004 to 2030 ms, or 2 to 5 times that (driver clock), mean a backlog. Then "follow the road" without metres and text, until the first different interval comes. Silence or unchanged metres (traffic light) trigger nothing.
+- U-turn (type 4, 18, 19, 26) depends only on the driving side, never on the angle.
+- `Bericht`: start and end of a backlog, packets fetched later and dropped packets, driving side per maneuver.

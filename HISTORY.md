@@ -10,7 +10,7 @@ With CarPlay active, this cluster only ever showed "Apple CarPlay". The head uni
 
 | Decision | Reason |
 |---|---|
-| `runHMI.sh` stays untouched | On Delphi 08xx, a changed file is reported to trigger an "Emergency Update" after a few minutes. We use a class path entry that exists in the stock file but points to nothing. |
+| `runHMI.sh` stays untouched | On Delphi 08xx, a file whose size or CRC32 no longer matches is reported to trigger an "Emergency Update" after a few minutes. We use a class path entry that exists in the stock file but points to nothing. |
 | No stock class is replaced | We wrap the context of single cluster functions and put the original back afterwards. If the mod fails, the stock text returns. |
 | Two parts for navigation | A small C library in the iPhone driver process only copies messages into a RAM file. All interpretation happens in Java, where errors can be caught. |
 | One trial start for everything | A bad version should not be able to load a second time on its own. It becomes permanent only after a successful trial. |
