@@ -20,7 +20,7 @@
 - the first public project that brings CarPlay titles, calls or turn arrows to the cluster on a Delphi **02xx** unit. Existing projects cover TechniSat/Preh units or Delphi **08xx** (STD2 Plus).
 - the first public project that draws CarPlay turn arrows on the **monochrome** centre display of an analogue cluster. Others show them on the digital cockpit or on a small colour display, and Android Auto arrows on the monochrome display.
 
-If you know an earlier one, please open an issue and it will be corrected.
+If you know an earlier one, a pull request with the link is welcome.
 
 [![Sample drive in the simulator](https://raw.githubusercontent.com/Unzensiert/vw-cluster-nav-symbols/main/demo.gif)](https://unzensiert.github.io/vw-cluster-nav-symbols/)
 
@@ -38,6 +38,8 @@ If you know an earlier one, please open an issue and it will be corrected.
 | Cluster | VW Touran 5T with a monochrome centre display |
 
 The scripts compare checksums and refuse to install on anything else. **Do not remove those checks.** Offsets and class names are specific to this build.
+
+**Not maintained:** I share this as it is. There is no support, issues are switched off, and I do not promise fixes or updates. Fork it and improve it, the licence allows that for non-commercial use.
 
 **Please note:** This is a hobby project. I don't sell anything, I don't code or install this for anyone, and I can't check whether your car is compatible. Compare your version with the table above: if it is not exactly the same, this will not work for you.
 
@@ -109,7 +111,7 @@ The guides are in English. Code comments and the messages printed by the scripts
 
 ## Building
 
-There are **no prebuilt binaries** here, and no VW, Delphi or Apple files. You need your own copy of the firmware. See [BUILDING.md](BUILDING.md). Reports from other cars: [TESTING.md](TESTING.md).
+There are **no prebuilt binaries** here, and no VW, Delphi or Apple files. You need your own copy of the firmware. See [BUILDING.md](BUILDING.md). Trying it on your own unit: [TESTING.md](TESTING.md).
 
 ## Shout-outs
 
@@ -128,7 +130,7 @@ These authors are not involved in this project and have not reviewed or endorsed
 
 Built with Claude and Codex, directed and tested by a car owner. Read the code before you trust it. The whole story, including design decisions and wrong turns: [HISTORY.md](HISTORY.md).
 
-**Want to test or improve it?** You are very welcome, see [TESTING.md](TESTING.md).
+**Want to test or improve it?** Fork it and make it yours. [TESTING.md](TESTING.md) has a safe order of steps.
 
 ## License
 

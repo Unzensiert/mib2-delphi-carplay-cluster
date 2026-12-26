@@ -52,4 +52,4 @@ The reason is in the stock driver. It handles one packet per wake-up and leaves 
 - Slight and sharp arrows, exits, side roads and lanes: the cluster can draw them ([pictures](CLUSTER-PICTURES.md)), but the mod still only sends left, straight and right.
 - An independent rewrite of the roundabout rule that is missing here (see [BUILDING.md](BUILDING.md)).
 
-Want to help with any of these? See [TESTING.md](TESTING.md) or open an issue.
+Want to take one of these on? Fork the project. [TESTING.md](TESTING.md) has a safe order of steps.

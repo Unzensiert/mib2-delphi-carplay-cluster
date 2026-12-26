@@ -106,4 +106,4 @@ For highway exits the mod uses 13/32 and 13/224 with a side road straight on ins
 
 ## Have a different cluster?
 
-Please open an issue with your cluster type and firmware and tell us what looks different. Cover road names and number plates in photos.
+Fork this and add your own photos, with your cluster type and firmware. Cover road names and number plates.

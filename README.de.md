@@ -20,7 +20,7 @@
 - das erste öffentliche Projekt, das CarPlay-Titel, Anrufe oder Abbiegepfeile auf einem Delphi-**02xx**-Gerät ins Kombi bringt. Bisherige Projekte decken TechniSat/Preh oder Delphi **08xx** (STD2 Plus) ab.
 - das erste öffentliche Projekt, das CarPlay-Abbiegepfeile auf dem **einfarbigen** Display eines analogen Kombis zeichnet. Andere zeigen sie im digitalen Cockpit oder auf einem kleinen Farbdisplay, und Android-Auto-Pfeile auf dem einfarbigen Display.
 
-Kennst du ein früheres, eröffne bitte ein Issue, dann wird das korrigiert.
+Kennst du ein früheres, ist ein Pull Request mit dem Link willkommen.
 
 **[Kombi-Simulator ausprobieren](https://unzensiert.github.io/vw-cluster-nav-symbols/)** ([Quellcode](https://github.com/Unzensiert/vw-cluster-nav-symbols)): alle Symbole, die dieses Kombi zeichnen kann. Der Mod selbst nutzt noch nicht alle.
 
@@ -36,6 +36,8 @@ Kennst du ein früheres, eröffne bitte ein Issue, dann wird das korrigiert.
 | Kombi | VW Touran 5T mit einfarbigem Display in der Mitte |
 
 Die Skripte vergleichen Prüfsummen und verweigern jeden anderen Stand. **Diese Prüfungen nicht entfernen.**
+
+**Nicht gepflegt:** Ich teile das so, wie es ist. Es gibt keinen Support, Issues sind abgeschaltet, und ich verspreche keine Korrekturen oder Updates. Mach dir einen Fork und verbessere es, die Lizenz erlaubt das für nicht-kommerzielle Nutzung.
 
 **Bitte beachten:** Das ist ein Hobbyprojekt. Ich verkaufe nichts, codiere und installiere nichts für andere und prüfe auch nicht, ob dein Auto passt. Vergleiche deinen Stand mit der Tabelle oben: Ist er nicht genau gleich, funktioniert es bei dir nicht.
 

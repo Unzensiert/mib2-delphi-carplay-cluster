@@ -169,4 +169,4 @@ The story behind these: [HISTORY.md](HISTORY.md). More details: [`JAVA.md`](pake
 
 ## Corrections welcome
 
-Something wrong, or do you know what your cluster draws? Please open an issue with your firmware version and a photo. Cover road names and number plates first.
+Something wrong, or do you know what your cluster draws? A pull request is welcome. I do not promise to answer quickly. Cover road names and number plates in photos.

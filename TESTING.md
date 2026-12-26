@@ -1,6 +1,6 @@
-# Testers wanted
+# Trying it on your own unit
 
-It runs in exactly one car so far. Reports from other units with the same firmware are very welcome. A spare or bench unit is safer than your daily car.
+It runs in exactly one car so far. If you try it on another unit with the same firmware: a spare or bench unit is safer than your daily car.
 
 ## Requirements
 
@@ -11,19 +11,19 @@ It runs in exactly one car so far. Reports from other units with the same firmwa
 
 ## Order
 
-1. Root access only, nothing installed. Does telnet work on your unit? **This alone is already a useful report.**
+1. Root access only, nothing installed. Does telnet work on your unit? **This alone tells you whether the rest is possible.**
 2. `titel` (Java only), then watch the unit for 15 minutes
 3. `anruf`
 4. `navi`, last, following `paket/navi-mod/INSTALL.md`
 
-Stop at the first surprise and report it.
+Stop at the first surprise.
 
-## What to report
+## Sharing what you found
 
-Open an issue with: unit part number, software train, HMI version, cluster type, iPhone model and iOS version, which step you reached, the output of `status.sh`, photos of the cluster.
+I do not collect reports, and issues are switched off. If you get it running on another unit or adapt it, publish that in your own fork, so the next person can find it.
 
 **Remove your VIN, serial numbers, phone numbers, addresses and any activation data first.**
 
-Please do not ask for paid work, coding, installation or a compatibility check of your car. There is none of that here.
+There is no paid work, coding, installation or compatibility check of your car here.
 
-Please do not open issues about activation, SWaP/FEC codes or component protection. This project does not deal with them.
+This project does not deal with activation, SWaP/FEC codes or component protection.

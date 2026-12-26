@@ -21,6 +21,6 @@ mib-std2-AAtoKombi: MrGame11, CC BY-NC 4.0, itself building on work by adi961, g
 
 **Changes:** The decoding logic was rewritten in Java and extended (stale data detection, handling of gaps). The driver hooks were re-derived for a different driver build, capture messages through a different path and additionally drain waiting packets. The maneuver table was fitted to what a monochrome cluster draws (tested picture by picture in a car), and U-turns follow the driving side. Added on top: lane guidance through the stock lane function, angles of the other roads, exit text, arrow timing by speed, handling of recalculations, registration of lane messages and an extended start request. The context wrapper was adapted to the Delphi HMI and extended to eight navigation functions.
 
-If you are one of these authors and something is attributed wrongly or should not be here, please open an issue. It will be fixed or removed.
+If you are one of these authors and something is attributed wrongly or should not be here, please open a pull request, a short note in it is enough. It will be fixed or removed.
 
 The software is provided "as is", without warranty of any kind. You use it at your own risk.
