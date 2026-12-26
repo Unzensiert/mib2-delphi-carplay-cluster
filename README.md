@@ -15,7 +15,12 @@
 | `anruf` | Call state and caller during CarPlay | Java only | medium |
 | `navi` | Turn arrow, distance or bar, street name and, if the app sends them, lanes and side roads of the CarPlay route | Java + a preload library in the iPhone driver process | **high** |
 
-As far as we could find, existing projects cover TechniSat/Preh units or Delphi **08xx** (STD2 Plus). This one targets the older Delphi **02xx** navigation unit.
+**As far as we could find (December 2026), this is**
+
+- the first public project that brings CarPlay titles, calls or turn arrows to the cluster on a Delphi **02xx** unit. Existing projects cover TechniSat/Preh units or Delphi **08xx** (STD2 Plus).
+- the first public project that draws CarPlay turn arrows on the **monochrome** centre display of an analogue cluster. Others show them on the digital cockpit or on a small colour display, and Android Auto arrows on the monochrome display.
+
+If you know an earlier one, please open an issue and it will be corrected.
 
 [![Sample drive in the simulator](https://raw.githubusercontent.com/Unzensiert/vw-cluster-nav-symbols/main/demo.gif)](https://unzensiert.github.io/vw-cluster-nav-symbols/)
 

@@ -15,6 +15,13 @@
 | `anruf` | Anrufstatus und Anrufer bei CarPlay | nur Java | mittel |
 | `navi` | Abbiegepfeil, Entfernung oder Balken, Straße und, wenn die App sie schickt, Spuren und Nebenstraßen der CarPlay-Route | Java und eine vorgeladene Bibliothek im iPhone-Treiber | **hoch** |
 
+**Soweit wir finden konnten (Dezember 2026), ist das**
+
+- das erste öffentliche Projekt, das CarPlay-Titel, Anrufe oder Abbiegepfeile auf einem Delphi-**02xx**-Gerät ins Kombi bringt. Bisherige Projekte decken TechniSat/Preh oder Delphi **08xx** (STD2 Plus) ab.
+- das erste öffentliche Projekt, das CarPlay-Abbiegepfeile auf dem **einfarbigen** Display eines analogen Kombis zeichnet. Andere zeigen sie im digitalen Cockpit oder auf einem kleinen Farbdisplay, und Android-Auto-Pfeile auf dem einfarbigen Display.
+
+Kennst du ein früheres, eröffne bitte ein Issue, dann wird das korrigiert.
+
 **[Kombi-Simulator ausprobieren](https://unzensiert.github.io/vw-cluster-nav-symbols/)** ([Quellcode](https://github.com/Unzensiert/vw-cluster-nav-symbols)): alle Symbole, die dieses Kombi zeichnen kann. Der Mod selbst nutzt noch nicht alle.
 
 ⭐ **Hilft dir das weiter? Ein Stern hilft anderen, es zu finden.** Auch den [Vorbildern](#vorbilder-und-lizenz).
