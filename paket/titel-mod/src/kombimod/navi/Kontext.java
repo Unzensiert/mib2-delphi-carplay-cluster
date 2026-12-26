@@ -21,7 +21,7 @@ import de.vw.mib.bap.mqbab2.common.api.stages.BAPStageContext;
  * ueberschreibt die Serie die Pfeile nicht (z. B. InfoStates 6), und die Werksnavigation gewinnt
  * sofort, ohne auf den Arbeitsthread zu warten. Laeuft nur auf dem BAP-Thread der Serie.
  */
-final class Kontext implements BAPStageContext, PropertyListener {
+class Kontext implements BAPStageContext, PropertyListener {
     final BAPStageContext serie;
     private PropertyListener weiter;
 

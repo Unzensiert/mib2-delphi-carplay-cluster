@@ -44,11 +44,12 @@ if [ -d "$H/test/alt" ]; then   # aeltere eigene Bibliotheken, nicht im oeffentl
 # Umstieg vom Stand im Auto (83cb47a7) auf den neuen: ohne Rueckbau verlangt "an" einen neuen Probestart
 auf; lauf install-nativ.sh; cp "$H/test/alt/libkombinav-83cb47a7.so" "$A/kombinav/libkombinav.so"; echo "83cb47a7 8464" > "$A/kombinav/probiert"; lauf install-nativ.sh an; pr "an mit Probestart der alten Bibliothek verweigert" "[ $? = 1 ] && [ ! -e $A/kombinav/an ]"
 lauf uninstall-nativ.sh; pr "alter Stand laesst sich zurueckbauen" "[ $? = 0 ] && gleich"
-# Umstieg vom Stand im Auto (4149014d, dauerhaft an) ohne Rueckbau: erst genau ein Probestart, dann an
-auf; lauf install-nativ.sh; cp "$H/test/alt/libkombinav-4149014d.so" "$A/kombinav/libkombinav.so"; echo "4149014d 8832" > "$A/kombinav/probiert"; echo an > "$A/kombinav/an"
+# Umstieg vom Stand im Auto (a80c4b9a, dauerhaft an) ohne Rueckbau: erst genau ein Probestart, dann an
+auf; lauf install-nativ.sh; cp "$H/test/alt/libkombinav-a80c4b9a.so" "$A/kombinav/libkombinav.so"; echo "a80c4b9a 10144" > "$A/kombinav/probiert"; echo an > "$A/kombinav/an"
 lauf install-nativ.sh probe; pr "neue Bibliothek ueber den Stand im Auto: ein Probestart, nicht mehr dauerhaft an" "[ $? = 0 ] && [ ! -e $A/kombinav/an ] && [ ! -e $A/kombinav/probiert ] && [ -f $A/kombinav/probe ] && cmp -s $A/kombinav/libkombinav.so $T/sd/navi-mod/dateien/libkombinav.so"
 lauf install-nativ.sh an; pr "an vor dem Probestart verweigert" "[ $? = 1 ] && [ ! -e $A/kombinav/an ]"
-mv "$A/kombinav/probe" "$A/kombinav/probiert"; lauf install-nativ.sh an; pr "an nach dem Probestart" "[ $? = 0 ] && [ -f $A/kombinav/an ]"; lauf uninstall-nativ.sh; pr "danach Rueckbau auf Werk" "[ $? = 0 ] && gleich"
+mv "$A/kombinav/probe" "$A/kombinav/probiert"; mkdir -p "$T/root/dev/shmem"; : > "$T/root/dev/shmem/kombinav.abgelehnt"; lauf install-nativ.sh an; pr "vom iPhone abgelehnt: an verweigert" "[ $? = 1 ] && [ ! -e $A/kombinav/an ]"; rm -r "$T/root/dev"
+lauf install-nativ.sh an; pr "an nach dem Probestart" "[ $? = 0 ] && [ -f $A/kombinav/an ]"; lauf uninstall-nativ.sh; pr "danach Rueckbau auf Werk" "[ $? = 0 ] && gleich"
 else echo "UEBERSPRUNGEN: test/alt fehlt"; fi
 # Startskript: Pfade auf Testordner umbiegen, Original durch Anzeige ersetzen
 S=$T/start; mkdir -p "$S/e" "$S/shm" "$S/sdc1" "$S/sdc2"; printf '#!/bin/sh\necho "[$KOMBINAV][$T_PRELOAD]"; for a in "$@"; do echo "<$a>"; done\n' > "$S/orig"; chmod +x "$S/orig"

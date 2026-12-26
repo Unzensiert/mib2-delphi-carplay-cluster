@@ -54,6 +54,11 @@ public class NaviEinbauTest extends TestCase {
             s.init(this);
         }
 
+        void spuren(LaneGuidance s) {
+            a(s, 3, 2, "LaneGuidance");
+            s.init(this);
+        }
+
         public void observeAslPropertiesAndLists(BAPStage s, int[] werte, int[] l, int id) {
             super.observeAslPropertiesAndLists(s, werte, null, id);
         }
@@ -79,11 +84,22 @@ public class NaviEinbauTest extends TestCase {
 
         public IntegerIterator getIntegerListIterator(final int l, final int s) {
             return new IntegerIterator() {
+                int i;
+
                 public int size() {
-                    return listen.get(new Integer(l)) == null ? 0 : 1;
+                    Object o = listen.get(new Integer(l));
+                    return o == null ? 0 : o instanceof Object[][] ? ((Object[][]) o).length : 1;
+                }
+
+                public boolean hasNext() {
+                    return i < size();
                 }
 
                 public int nextInteger() {
+                    Object o = listen.get(new Integer(l));
+                    if (o instanceof Object[][]) {
+                        return ((Integer) ((Object[][]) o)[i++][s]).intValue();
+                    }
                     return getIntegerListValue(l, s);
                 }
             };
@@ -91,7 +107,13 @@ public class NaviEinbauTest extends TestCase {
 
         public StringIterator getStringListIterator(final int l, final int s) {
             return new StringIterator() {
+                int i;
+
                 public String nextString() {
+                    Object o = listen.get(new Integer(l));
+                    if (o instanceof Object[][]) {
+                        return (String) ((Object[][]) o)[i++][s];
+                    }
                     return getStringListValue(l, s);
                 }
             };
@@ -111,13 +133,53 @@ public class NaviEinbauTest extends TestCase {
     final Map kombi = new HashMap();
     final LinkedList schlange = new LinkedList();
     int auftraege;
+    int spurSendungen;
+    /** Letzte Meldung "Spuren geaendert" und letzte Antwort auf die Nachfrage des Kombis. */
+    LaneGuidance_ChangedArray spurGemeldet;
+    LaneGuidance_StatusArray spurAntwort;
     boolean sofort = true;
     boolean dispatcherWirft;
+    /** Nur die Spurfunktion (24) scheitert. */
+    boolean spurWirft;
     boolean feineEntfernung;
     ThreadSwitchingTarget faden;
 
     static Object proxy(Class c, InvocationHandler h) {
         return Proxy.newProxyInstance(NaviEinbauTest.class.getClassLoader(), new Class[] {c}, h);
+    }
+
+    static InvocationHandler stumm() {
+        return new InvocationHandler() {
+            public Object invoke(Object p, Method m, Object[] a) {
+                return standard(m.getReturnType());
+            }
+        };
+    }
+
+    /** Wie das Kombi: Empfang bestaetigen, dann alle Spuren abfragen. Ergebnis "an 64.-.0 0.-.1", "aus" */
+    String spurenImKombi() throws Exception {
+        LaneGuidance s = (LaneGuidance) pool.getStage(24);
+        s.requestAcknowledge();
+        s.requestAcknowledge();
+        LaneGuidance_GetArray g = new LaneGuidance_GetArray();
+        g.asg_Id = 1;
+        g.taid = 3;
+        g.getArrayHeader().setFullRangeUpdate(false);
+        spurAntwort = null;
+        s.getArray(g, pool.getArrayListener(s));
+        assertNotNull("Antwort auf die Nachfrage", spurAntwort);
+        s.requestAcknowledge();
+        bytes(spurAntwort);
+        StringBuffer b = new StringBuffer(spurAntwort.laneGuidanceOnOff == 1 ? "an" : "aus");
+        for (int i = 0; i < spurAntwort.getArrayData().size(); i++) {
+            LaneGuidance_LaneGuidance l = (LaneGuidance_LaneGuidance) spurAntwort.getArrayData().get(i);
+            assertEquals(i, l.getPos());
+            assertEquals(l.laneType == 1 ? 0 : 15, l.laneDescription);
+            String n = l.laneSidestreets.toString();
+            b.append(' ').append(l.laneDirection).append('.').append(n.length() == 0 ? "-" : "" + (int) n.charAt(0))
+                .append('.').append(l.guidanceInfo + (l.laneType == 0 ? SpurKontext.ANDERE_ART : 0));
+        }
+        return b.toString();
     }
 
     static Object standard(Class t) {
@@ -154,6 +216,24 @@ public class NaviEinbauTest extends TestCase {
         assertTrue(ordner.delete() && ordner.mkdirs());
         waechter = new Waechter(ordner.getPath(), ordner.getPath(), new String[0]);
         ServiceManager.createNewInstance();
+        Field fw = de.vw.mib.asl.framework.api.framework.ASLFrameworkFactory.class.getDeclaredField("jc");
+        fw.setAccessible(true);
+        fw.set(null, proxy(fw.getType(), new InvocationHandler() {
+            public Object invoke(Object p, Method m, Object[] a) {
+                return !m.getName().equals("getServices") ? standard(m.getReturnType())
+                    : proxy(m.getReturnType(), new InvocationHandler() {
+                        public Object invoke(Object p, Method m, Object[] a) {
+                            return !m.getName().equals("getTimerManager") ? standard(m.getReturnType())
+                                : proxy(m.getReturnType(), new InvocationHandler() {
+                                    public Object invoke(Object p, Method m, Object[] a) {
+                                        return m.getName().equals("createTimer") ? proxy(m.getReturnType(), stumm())
+                                            : standard(m.getReturnType());
+                                    }
+                                });
+                        }
+                    });
+            }
+        }));
         final ServiceManager sm = ServiceManager.serviceManager;
         daten = new ASLDatapoolImpl(null, null);
         sm.dataPool = daten;
@@ -164,7 +244,7 @@ public class NaviEinbauTest extends TestCase {
                 werte = (IntLongMap) f[i].get(daten);
             }
         }
-        int[][] start = {{732, 0}, {733, 0}, {734, 1}, {3937, 0}, {3010002, 0}, {3110002, 0}, {1110044, 0},
+        int[][] start = {{731, 1}, {732, 0}, {733, 0}, {734, 1}, {3937, 0}, {3010002, 0}, {3110002, 0}, {1110044, 0},
             {1584, 0}, {1643, 1}, {1110059, 0}};
         for (int i = 0; i < start.length; i++) {
             werte.put(start[i][0], start[i][1]);
@@ -181,13 +261,26 @@ public class NaviEinbauTest extends TestCase {
         sm.bapDispatcher = (BAPDispatcher) proxy(BAPDispatcher.class, new InvocationHandler() {
             public Object invoke(Object p, Method m, Object[] a) throws Throwable {
                 if (m.getName().equals("transmitData")) {
-                    if (dispatcherWirft) {
+                    if (dispatcherWirft || spurWirft && ((Integer) a[1]).intValue() == 24) {
                         throw new IllegalStateException("Test: Dispatcher kaputt");
                     }
                     assertEquals(50, ((Integer) a[0]).intValue());
-                    assertEquals(1, ((Integer) a[2]).intValue());
+                    int art = ((Integer) a[2]).intValue();
+                    if (((Integer) a[1]).intValue() == 24) {
+                        spurSendungen++;
+                        if (art == 5) {
+                            spurGemeldet = (LaneGuidance_ChangedArray) a[3];
+                        } else {
+                            assertEquals(2, art);
+                            spurAntwort = (LaneGuidance_StatusArray) a[3];
+                        }
+                        return standard(m.getReturnType());
+                    }
+                    assertEquals(1, art);
                     gesendet.add(a[1]);
                     kombi.put(a[1], new Object[] {a[3], bytes(a[3])});
+                } else if (m.getName().equals("createTimer")) {
+                    return proxy(m.getReturnType(), stumm());
                 } else if (m.getName().startsWith("processDatapoolChange")) {
                     pool.getStage(((Integer) a[1]).intValue()).process(((Integer) a[2]).intValue());
                 }
@@ -233,6 +326,7 @@ public class NaviEinbauTest extends TestCase {
         pool.stage(new ManeuverDescriptor(), 3, "ManeuverDescriptor");
         pool.stage(new InfoStates(), 0, "InfoStates");
         pool.stage(new ActiveRgType(), 0, "ActiveRgType");
+        pool.spuren(new LaneGuidance());
     }
 
     protected void tearDown() throws Exception {
@@ -299,6 +393,7 @@ public class NaviEinbauTest extends TestCase {
             Object s = pool.getStage(Ausgabe.FUNKTIONEN[i]);
             assertSame("Serienkontext in " + Ausgabe.FUNKTIONEN[i], pool, Ausgabe.kontextFeld(s).get(s));
         }
+        assertSame("Serienkontext in 24", pool, Ausgabe.kontextFeld(pool.getStage(24)).get(pool.getStage(24)));
         assertFalse(Ausgabe.istEingebaut());
     }
 
@@ -1022,9 +1117,168 @@ public class NaviEinbauTest extends TestCase {
         assertEquals(0, kern.fehler);
     }
 
+    /** Mithoeren liest die Werkslisten, sendet und veraendert nichts und haelt keine Route auf. */
+    public void testMithoeren() throws Exception {
+        mitOrdner();
+        datei("navi-option", "4\n");
+        Integer n = new Integer(0);
+        pool.listen.put(new Integer(744), new Object[] {"Geheimweg", ""});
+        pool.listen.put(new Integer(751), new Object[][] {
+            {new Integer(13), new Integer(224), n, "\u0020\u00C0"}, {new Integer(21), new Integer(64), new Integer(1), ""}});
+        pool.listen.put(new Integer(742), new Object[][] {
+            {n, "", new Integer(1), n, n, new Integer(2), new Integer(1)},
+            {new Integer(192), "", new Integer(1), n, n, n, new Integer(3)}});
+        werte.put(732, 1);
+        takte(40);
+        gesendet.clear();
+        int vorher = auftraege;
+        takte(40);
+        assertEquals("ohne Auftrag wird nicht gelesen", vorher, auftraege);
+        datei("kombimod-navi-test", "m\n");
+        takte(60);
+        assertTrue("hoechstens einmal je Sekunde", auftraege - vorher >= 8 && auftraege - vorher <= 16);
+        assertEquals("nichts gesendet", 0, gesendet.size());
+        serieHatAlles();
+        String soll = "Werk roh 1 Pfeil 13/224 N32,192 dann 21/64 z1 Spuren 0.1.2.1 192.1.0.3";
+        String l = inhalt("kombimod-navi.log");
+        int wo = l.indexOf(soll);
+        assertTrue(l, wo >= 0);
+        assertTrue("nur Aenderungen", l.indexOf(soll, wo + 1) < 0);
+        assertTrue("keine Strassennamen", l.indexOf("Geheimweg") < 0);
+        pool.listen.put(new Integer(751), new Object[][] {{new Integer(11), n, n, ""}});
+        pool.listen.remove(new Integer(742));
+        takte(20);
+        l = inhalt("kombimod-navi.log");
+        assertTrue(l, l.indexOf("Werk roh 1 Pfeil 11/0\n") > 0);
+        /* Werksnavi fertig: CarPlay-Route laeuft trotz Mithoeren normal. */
+        werte.put(732, 0);
+        route();
+        takte(12);
+        assertEquals(1, rg());
+        assertEquals("Hauptstraße", ((TurnToInfo_Status) kombi(20)).turnToInfo.toString());
+        ring.senden(Route.STATUS, Rahmen.zahl(1, 1, 0));
+        takte(20);
+        serieHatAlles();
+        /* Kaputte Listen beenden nur das Mithoeren. */
+        pool.listen.put(new Integer(751), new Object[][] {{"kein Element", n, n, ""}});
+        takte(60);
+        l = inhalt("kombimod-navi.log");
+        assertTrue(l, l.indexOf("Mithoeren beendet: java.lang.ClassCastException") > 0);
+        assertEquals("zaehlt nicht als Fehler des Moduls", 0, kern.fehler);
+        vorher = auftraege;
+        takte(40);
+        assertEquals(vorher, auftraege);
+    }
+
+    /** Testschau: jedes Bild kommt unveraendert an, ein Auftrag endet von selbst, danach Werk. */
+    public void testTestschau() throws Exception {
+        mitOrdner();
+        String werk = alles();
+        datei("navi-option", "4\n");
+        datei("kombimod-navi-test", "s\n");
+        String[] gesehen = new String[Schau.ANZAHL + 1];
+        List anfahrten = new ArrayList();
+        int n = 0;
+        for (long ms = 0; ms < Schau.DAUER_MS / 2 + 12000; ms += 250) {
+            takt();
+            String t = ((TurnToInfo_Status) kombi(20)).turnToInfo.toString();
+            if (!t.startsWith("Nr ")) {
+                continue;
+            }
+            int nr = Integer.parseInt(t.substring(3, t.indexOf(':')));
+            ManeuverDescriptor_Status m = (ManeuverDescriptor_Status) kombi(23);
+            if (nr > Schau.STANDBILDER) {
+                DistanceToNextManeuver_Status w = (DistanceToNextManeuver_Status) kombi(18);
+                String x = nr + " " + m.maneuver_1.mainElement + "/" + m.maneuver_1.direction + " "
+                    + (w.validityInformation.distanceToNextManeuverValid ? w.distanceToNextManeuver.distance / 10 + "" : "-")
+                    + " " + (w.bargraphInfo.bargraphOnOff == 1 ? w.bargraphInfo.bargraph + "" : "-") + " " + t.substring(7);
+                if (!anfahrten.contains(x)) {
+                    anfahrten.add(x);
+                }
+                n += gesehen[nr] == null ? 1 : 0;
+                gesehen[nr] = t;
+                continue;
+            }
+            Anzeige a = Schau.bild(nr);
+            assertEquals(t, a.text);
+            assertEquals(t, a.element + "/" + a.richtung, m.maneuver_1.mainElement + "/" + m.maneuver_1.direction);
+            assertEquals(t, a.neben, m.maneuver_1.sidestreets.toString());
+            int[] d = {0, 0, 0, 0};
+            System.arraycopy(a.danach, 0, d, 0, a.danach.length);
+            assertEquals(t, d[0] + "/" + d[1] + " " + d[2] + "/" + d[3], m.maneuver_2.mainElement + "/"
+                + m.maneuver_2.direction + " " + m.maneuver_3.mainElement + "/" + m.maneuver_3.direction);
+            assertEquals(t, nr == 64 ? "Ausfahrt 12" : "", ((TurnToInfo_Status) kombi(20)).signPost.toString());
+            assertTrue(a.element > 0 && a.element <= 35 && a.richtung >= 0 && a.richtung < 256 && a.neben.length() <= 17);
+            assertEquals(t, a.hoehe, m.maneuver_1.zLevelGuidance);
+            DistanceToNextManeuver_Status w = (DistanceToNextManeuver_Status) kombi(18);
+            assertEquals(t, a.balken < 0 ? "0 0" : "1 " + a.balken, w.bargraphInfo.bargraphOnOff + " " + w.bargraphInfo.bargraph);
+            assertTrue(t, w.validityInformation.distanceToNextManeuverValid);
+            StringBuffer sp = new StringBuffer(a.spuren.length == 0 ? "aus" : "an");
+            for (int i = 0; i < a.spuren.length; i += 3) {
+                sp.append(' ').append(a.spuren[i]).append('.').append(a.spuren[i + 1] < 0 ? "-" : "" + a.spuren[i + 1])
+                    .append('.').append(a.spuren[i + 2]);
+            }
+            assertEquals(t, sp.toString(), spurenImKombi());
+            n += gesehen[nr] == null ? 1 : 0;
+            gesehen[nr] = t;
+        }
+        assertEquals("alle Bilder gesehen", Schau.ANZAHL, n);
+        assertEquals(81, Schau.ANZAHL);
+        assertEquals("unter 5 Minuten je Runde", 288000, Schau.RUNDE_MS);
+        /* Umrechnung der Serie: 1000 m sind 1,0 km, darunter gerundet, nie unter 50 m. */
+        String[] soll = {"77 11/0 1 - Zahl", "77 13/192 1 - Zahl", "77 13/192 800 - Zahl", "77 13/192 50 - Zahl", "78 13/64 - 100 nur Balken", "78 13/64 - 50 nur Balken",
+            "79 13/192 - 66 200 m Musterweg", "80 21/192 200 66 Balken und Zahl", "81 13/64 400 - erst Zahl, dann Balken",
+            "81 13/64 - 100 erst Zahl, dann Balken", "81 13/64 - 6 erst Zahl, dann Balken"};
+        for (int i = 0; i < soll.length; i++) {
+            assertTrue(soll[i] + " fehlt in " + anfahrten, anfahrten.contains(soll[i]));
+        }
+        assertEquals("Nr 68: 13/0 S3", gesehen[68]);
+        assertEquals("Nr 74: 13/0 S6", gesehen[74]);
+        assertEquals("Nr 72: 13/192 S3", gesehen[72]);
+        takte((int) (Schau.DAUER_MS / 250));
+        assertEquals("endet von selbst", werk, alles());
+        serieHatAlles();
+        assertEquals("aus", spurenImKombi());
+        /* Einzelnes Bild halten; Unsinn zeigt die ganze Schau; danach wieder ein gewoehnliches Testbild ohne Reste. */
+        datei("kombimod-navi-test", "s27\n");
+        takte(60);
+        assertEquals("Nr 27: 21/64 N", ((TurnToInfo_Status) kombi(20)).turnToInfo.toString());
+        assertEquals(2, ((ManeuverDescriptor_Status) kombi(23)).maneuver_1.sidestreets.toString().length());
+        datei("kombimod-navi-test", "s99\n");
+        takte(24);
+        assertTrue(((TurnToInfo_Status) kombi(20)).turnToInfo.toString().startsWith("Nr "));
+        datei("kombimod-navi-test", "1\n");
+        takte(24);
+        assertEquals("TEST rechts", ((TurnToInfo_Status) kombi(20)).turnToInfo.toString());
+        assertEquals(0, ((ManeuverDescriptor_Status) kombi(23)).maneuver_1.sidestreets.toString().length());
+        assertEquals(0, ((ManeuverDescriptor_Status) kombi(23)).maneuver_2.mainElement);
+        assertEquals("", ((TurnToInfo_Status) kombi(20)).signPost.toString());
+        /* Spurbild, waehrend die Werksnavigation startet: Das Werk hat sofort wieder seine eigenen Spuren. */
+        datei("kombimod-navi-test", "s66\n");
+        takte(24);
+        assertEquals("an 64.-.0 0.-.0 192.0.2", spurenImKombi());
+        pool.listen.put(new Integer(742), new Object[][] {{new Integer(0), "", new Integer(1), new Integer(1), new Integer(1),
+            new Integer(0), new Integer(2)}});
+        setze(732, 1);
+        assertEquals("ohne auf den Arbeitsthread zu warten", "an 0.-.2", spurenImKombi());
+        takte(12);
+        serieHatAlles();
+        assertEquals("an 0.-.2", spurenImKombi());
+        pool.listen.clear();
+        setze(732, 0);
+        assertEquals("aus", spurenImKombi());
+        /* Eine echte Route geht vor. */
+        datei("kombimod-navi-test", "s\n");
+        takte(24);
+        route();
+        takte(8);
+        assertEquals("Hauptstraße", ((TurnToInfo_Status) kombi(20)).turnToInfo.toString());
+        assertEquals(0, kern.fehler);
+    }
+
     public void testOptionsdateien() throws Exception {
         mitOrdner();
-        String[] inhalt = {"", "x", "0", "7", "9\n", "-1"};
+        String[] inhalt = {"", "x", "0", "8", "9\n", "-1"};
         for (int i = 0; i < inhalt.length; i++) {
             datei("navi-option", inhalt[i]);
             Option o = new Option(ordner.getPath() + "/", ordner.getPath() + "/");
@@ -1042,6 +1296,91 @@ public class NaviEinbauTest extends TestCase {
         assertEquals("erst nach 2 s neu gelesen", 3, o.nummer());
         o.lesen(2000);
         assertEquals(2, o.nummer());
+    }
+
+    /** Option 7 bis ins Kombi: Balken statt Zahl unter 300 m, Nebenstrassen, Spuren samt Wechsel, Rueckweg zu Option 4. */
+    public void testOptionSieben() throws Exception {
+        mitOrdner();
+        datei("navi-option", "7\n");
+        String werk = alles();
+        ring.senden(Route.MANOEVER, Rahmen.zusammen(new byte[][] {Rahmen.manoever(1, 23, "X99"), Rahmen.text(13, "Exit 12")}));
+        ring.senden(Route.MANOEVER, Rahmen.zusammen(new byte[][] {Rahmen.manoever(2, 50, "Ring"), Rahmen.zahl(10, 2, 0),
+            Rahmen.zahl(10, 2, -90), Rahmen.zahl(10, 2, 180), Rahmen.zahl(10, 2, 45)}));
+        ring.senden(Route.SPUREN, RouteTest.SPUR_ECHT(0));
+        ring.senden(Route.SPUREN, RouteTest.spuren(1, new int[][] {{0, 0}, {0, 2}, {0, 2}, {45, 1}}));
+        ring.senden(Route.STATUS, Rahmen.zusammen(new byte[][] {Rahmen.status(1, 1, 800, 9000, 600), Rahmen.zahl(16, 2, 0),
+            Rahmen.zahl(18, 1, 1)}));
+        takte(12);
+        ManeuverDescriptor_Status m = (ManeuverDescriptor_Status) kombi(23);
+        assertEquals("13/224", m.maneuver_1.mainElement + "/" + m.maneuver_1.direction);
+        assertEquals("\0", m.maneuver_1.sidestreets.toString());
+        assertEquals("Ausf. 12 X99", ((TurnToInfo_Status) kombi(20)).turnToInfo.toString());
+        DistanceToNextManeuver_Status d = (DistanceToNextManeuver_Status) kombi(18);
+        assertTrue(d.validityInformation.distanceToNextManeuverValid);
+        assertEquals(0, d.bargraphInfo.bargraphOnOff);
+        assertEquals("an 64.-.0 0.-.0 192.0.2", spurenImKombi());
+        int vorher = spurSendungen;
+        ring.senden(Route.STATUS, Rahmen.meter(290));
+        takte(4);
+        d = (DistanceToNextManeuver_Status) kombi(18);
+        assertFalse(d.validityInformation.distanceToNextManeuverValid);
+        assertEquals("1 96", d.bargraphInfo.bargraphOnOff + " " + d.bargraphInfo.bargraph);
+        takte(20);
+        assertEquals("gleiche Spuren werden nicht neu gemeldet", vorher, spurSendungen);
+        /* Andere Spurzahl ohne Pause: volle Meldung, nicht nur ein Teil. */
+        ring.senden(Route.STATUS, Rahmen.zusammen(new byte[][] {Rahmen.zahl(10, 4, 150), Rahmen.zahl(13, 2, 2),
+            Rahmen.zahl(16, 2, 1)}));
+        takte(4);
+        assertEquals("an 0.-.0 0.-.2 0.-.2 224.-.1", spurenImKombi());
+        assertTrue("alle Spuren neu abzufragen", spurGemeldet.getArrayHeader().isFullRangeUpdate());
+        m = (ManeuverDescriptor_Status) kombi(23);
+        assertEquals("13/224", m.maneuver_1.mainElement + "/" + m.maneuver_1.direction);
+        assertEquals("ohne eigene Zufahrt und eigenen Weg", "\0@", m.maneuver_1.sidestreets.toString());
+        /* Zurueck auf Option 4: genau die alte Anzeige. */
+        datei("navi-option", "4\n");
+        takte(20);
+        assertEquals("aus", spurenImKombi());
+        m = (ManeuverDescriptor_Status) kombi(23);
+        assertEquals("13/192", m.maneuver_1.mainElement + "/" + m.maneuver_1.direction);
+        assertEquals("", m.maneuver_1.sidestreets.toString());
+        assertEquals("Ring", ((TurnToInfo_Status) kombi(20)).turnToInfo.toString());
+        datei("navi-option", "7\n");
+        takte(20);
+        assertTrue(spurenImKombi().startsWith("an"));
+        ring.senden(Route.STATUS, Rahmen.zahl(1, 1, 0));
+        takte(4);
+        assertEquals(werk, alles());
+        serieHatAlles();
+        assertEquals("aus", spurenImKombi());
+        assertEquals(0, kern.fehler);
+    }
+
+    /** Wirft die Spurfunktion des Werks, bleiben die Pfeile; nach drei Fehlern gibt es bis zum Neustart keine Spuren mehr. */
+    public void testSpurfehlerLassenPfeile() throws Exception {
+        mitOrdner();
+        datei("navi-option", "7\n");
+        ring.senden(Route.MANOEVER, Rahmen.manoever(1, 50, "Ring"));
+        ring.senden(Route.SPUREN, RouteTest.SPUR_ECHT(0));
+        ring.senden(Route.STATUS, Rahmen.zusammen(new byte[][] {Rahmen.status(1, 1, 800, 9000, 600), Rahmen.zahl(16, 2, 0),
+            Rahmen.zahl(18, 1, 1)}));
+        takte(12);
+        assertEquals("an 64.-.0 0.-.0 192.0.2", spurenImKombi());
+        for (int i = 2; i < 6; i++) {
+            ring.senden(Route.SPUREN, RouteTest.spuren(0, new int[][] {{0, i % 3}, {90, 2}}));
+            spurWirft = true;
+            takte(4);
+            spurWirft = false;
+            takte(12);
+            assertEquals("Fehler " + i, i < 4 ? "an 0.-." + i % 3 + " 192.-.2" : "aus", spurenImKombi());
+        }
+        ManeuverDescriptor_Status m = (ManeuverDescriptor_Status) kombi(23);
+        assertEquals("13/224", m.maneuver_1.mainElement + "/" + m.maneuver_1.direction);
+        assertTrue(inhalt("kombimod-navi.log").indexOf("Spuren abgeschaltet") > 0);
+        assertEquals("Spurfehler zaehlen nicht gegen das Modul", 0, kern.fehler);
+        ring.senden(Route.STATUS, Rahmen.zahl(1, 1, 0));
+        takte(12);
+        serieHatAlles();
+        assertEquals("aus", spurenImKombi());
     }
 
     /** Protokoll: aussagekraeftig, ohne Strassennamen, begrenzt. */

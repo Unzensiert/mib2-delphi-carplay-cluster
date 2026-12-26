@@ -8,6 +8,14 @@ Levels from the most harmless to the most involved. Always start with the lowest
 
 **Emergency access proven (one test car, December 2026):** Telnet to 192.168.1.4 works as root without a password, immediately after plugging in the adapter. Test menu and developer mode were not needed. The access survives restarts. Missing Telnet without the adapter is not an emergency. FTP rejects root without a password, so transfer files by SD card.
 
+## Restarting the head unit (not an emergency)
+
+- **Fast:** Hold the power button for about 10 seconds, until the screen goes dark and the VW logo appears. Proven in the test car (26 December 2026). Reconnect Telnet afterwards.
+- **Or:** Ignition off, lock the car, wait a good 2 minutes, ignition on.
+- Not by Telnet: on related Delphi head units, `shutdown` only switches the unit off (not tried ourselves).
+- **Only restart when the head unit has been running for more than 2 minutes.** A mod part that ran for less than 60 seconds counts as a failed start. After three failed starts in a row, it switches itself off.
+- After the restart by the button, the clock of the head unit in the test car showed 1 February 2015 and had still not been set 10 minutes later. The mods ran normally with it. Details: `navi-mod/JAVA.md`, section "Clock jumps".
+
 ## 0. Test the emergency access first (without the mod, on the unmodified head unit)
 
 ### Hardware

@@ -31,7 +31,7 @@ Apple's iAP2 specification is not public. All field numbers below come from inde
 - parameter 6 (messages we send): `0x5200`, `0x5203`
 - parameter 7 (messages we receive): `0x5201`, `0x5202`
 
-Adding `0x5204` (lanes) to parameter 7 was accepted in [DiPlay](https://github.com/shihabal3amri/DiPlay/pull/1028), and real lane data arrived there (others). mst2-cluster-nav registers it too, but describes lanes with synthetic data in an emulator. We have not tried it in the car.
+Adding `0x5204` (lanes) to parameter 7 was accepted in [DiPlay](https://github.com/shihabal3amri/DiPlay/pull/1028), and real lane data arrived there (others). mst2-cluster-nav registers it too, but describes lanes with synthetic data in an emulator. In our car the phone accepted `0x5204` in parameter 7 and the start message with the empty fields 1 to 3 on the first attempt (car, 26 December 2026). No lane message arrived on the first short drive, so real lane data is still open for us.
 
 **Messages (others; the basic fields of `0x5201` and `0x5202` confirmed in the car)**
 
@@ -51,6 +51,9 @@ Good to know:
 - Exit info (field 13) is reported to arrive only if the start message contains field 3 (others, [WaylandAce](https://github.com/WaylandAce/mib2q-carplay-rgi)).
 - Field 13 of the status can list two maneuvers, the current one and the next.
 - We found no field for speed limits or speed cameras.
+- One third-party app recalculated often (states 6, 5, 6, 1, eight times in six minutes) and kept issuing new maneuver indexes for the same turn. A display that clears on every recalculation will flicker with such an app (car).
+- The same app sent the maneuver phase (status field 2) as 1 far away, 2 from roughly 300 m and 3 from roughly 100 m, and reported 0 m several seconds before the turn (car, one city drive only).
+- That app sent no lanes, no angles of other roads and only the angles 90, -90 and -180 (car).
 
 **Maneuver types (others; the names match [Apple's list](https://developer.apple.com/documentation/carplay/cpmaneuvertype), which does not show the numbers)**
 

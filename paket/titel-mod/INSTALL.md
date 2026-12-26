@@ -21,7 +21,7 @@ When CarPlay is the audio source, the stock instrument cluster (from here on: cl
 |---|---|---|
 | `/extbin/apps/hmi/HMI/runHMI.sh` | **none** | yes, stays byte-identical |
 | `/extbin/apps/hmi/HMI/config/bundles.properties` | Lateload list `…,71` → `…,71,57`, plus 3 lines for bundle 57 | yes, backup on device and SD |
-| `/extbin/apps/hmi/HMI/jar/TestInterface-H25.14.89/` | new directory with 32 `.class` files (title, call and navi module; navi is off without `install.sh navi`) | no, new |
+| `/extbin/apps/hmi/HMI/jar/TestInterface-H25.14.89/` | new directory with 39 `.class` files (title, call and navi module; navi is off without `install.sh navi`) | no, new |
 | `/extbin/apps/kombimod/` | switches, counters, backup | no, new |
 
 **Why this way:** On Delphi units with 08xx, a changed `runHMI.sh` (size or checksum) leads to an "Emergency Update" after a few minutes (tetesh/mst2-delphi-mod, issue 7). That is why it stays untouched. The stock boot class path already contains an entry `$MIBJAR/TestInterface-H25.14.89` without ".jar". This file does not exist in the stock software; the real one is called `TestInterface-H25.14.89.jar`. The mod creates a class directory exactly there.
@@ -52,7 +52,7 @@ cd /sdc2/titel-mod
 
 At the end the script reports "FERTIG" (done). It has scheduled exactly **one trial start**.
 
-**Trial start:** Restart the head unit (ignition off, open and close the door, wait 2 minutes, ignition on), or do nothing in the telnet shell and wait for the next start. Then:
+**Trial start:** Restart the head unit (hold the power button for 10 seconds, or ignition off, open and close the door, wait 2 minutes, ignition on), or do nothing in the telnet shell and wait for the next start. Then:
 
 1. Connect the iPhone by cable, play CarPlay music, look at the cluster (Audio menu).
 2. **Let it run for 15 minutes with the car parked.** If a blue "Emergency Update" screen appears or the head unit restarts: run `/bin/sh uninstall.sh` immediately (see "Uninstall").
@@ -96,12 +96,14 @@ Without telnet, the SD card with `kombimod-aus` remains as the kill switch. Furt
 | Integration test: **real Delphi bytecode** of `CurrentStationInfo`, `CurrentStationInfo_Status`, `BAPString`, `BAPStageObserver`, `ASLDatapoolImpl` runs on the PC in a simulated environment. Checked: replacing, rolling back, other sources untouched, lengths and stop delay. | 11/11 |
 | Watchdog: trial start, crash counter, short trips, kill switch, broken counter files | 15/15 |
 | Call module (`paket/anruf-mod/INSTALL.md`) against real Delphi bytecode | 13/13 |
-| Navi module, Java part (`paket/navi-mod/JAVA.md`): ring reader, decoder, fuzzing, integration against real Delphi bytecode | 63/63 |
-| Dry run of the scripts against copies of the stock files, with abort cases without changes, byte-by-byte uninstall, deliberately broken `cksum`, wrong gzip format, truncated check list, lock. Since 25.12.2026 also with a `mkdir` that fails in the temp folder, and without `sh` in the search path, as on the head unit | bash and mksh 82 OK each, plus update script 35 OK each / 0 errors (`test/trockenlauf-ergebnis.txt`) |
+| Navi module, Java part (`paket/navi-mod/JAVA.md`): ring reader, decoder, fuzzing, integration against real Delphi bytecode | 73/73 |
+| Dry run of the scripts against copies of the stock files, with abort cases without changes, byte-by-byte uninstall, deliberately broken `cksum`, wrong gzip format, truncated check list, lock. Since 25.12.2026 also with a `mkdir` that fails in the temp folder, and without `sh` in the search path, as on the head unit | bash and mksh 82 OK each, plus update script 37 OK each / 0 errors (`test/trockenlauf-ergebnis.txt`) |
 | Commands available on the head unit, taken from the firmware images (/proc/boot, /ffs, /extbin) | all commands used are present (gzip, cp, mv, rm, mkdir, sync, cat, mount); `cksum` is missing on the head unit, so the checksum is done with gzip |
 | Four reviews by Codex with a focus on crash causes | 44 findings, all checked by ourselves: 37 incorporated, 1 refuted, 3 can only be clarified in the car, 3 left as a low residual risk |
 
-**Confirmed in the car (25.12.2026):** `install.sh`, `aktivieren.sh`, `aktualisieren.sh`, `navi-option.sh` and `status.sh` run on the shell of the head unit, the checksums by gzip are correct, all three modules start by themselves after a restart. **Never run on the head unit so far:** `uninstall.sh`. **Earlier, titles often arrived only after 20 to 30 s.** Since the driver part of the navi mod fetches all waiting iPhone packets, they arrive quickly. Without the driver part, the delay can occur again.
+**Test show (run and filmed in the car, 26.12.2026):** `navi-option.sh schau` shows 76 numbered images and 5 simulated approaches, `schau 12` holds only image 12, `test-aus` ends it. `navi-option.sh mithoeren` logs what the built-in navigation passes to the cluster. Only while parked.
+
+**Confirmed in the car (25 and 26.12.2026):** On 26.12., `aktualisieren.sh` replaced the 9 changed navi classes, starting from an intermediate version with 38 classes. The way from the published version with 32 classes has only been checked on the PC. `install.sh`, `aktivieren.sh`, `aktualisieren.sh`, `navi-option.sh` and `status.sh` run on the shell of the head unit, the checksums by gzip are correct, all three modules start by themselves after a restart. **Never run on the head unit so far:** `uninstall.sh`. **Earlier, titles often arrived only after 20 to 30 s.** Since the driver part of the navi mod fetches all waiting iPhone packets, they arrive quickly. Without the driver part, the delay can occur again.
 
 ## Rebuild (on the PC)
 

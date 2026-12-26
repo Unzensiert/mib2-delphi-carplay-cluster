@@ -461,6 +461,465 @@ public class RouteTest extends TestCase {
         }
     }
 
+    /** Noch nicht ausgewertete Felder werden nur protokolliert: beliebig oft, beliebig lang, ohne Namen und ohne Folgen. */
+    public void testMitschrift() throws Exception {
+        File ordner = File.createTempFile("bericht", "");
+        assertTrue(ordner.delete() && ordner.mkdir());
+        Bericht b = new Bericht(ordner.getPath() + "/");
+        route.bericht = b;
+        byte[] m = Rahmen.manoever(1, 1, "Ringweg");
+        r.senden(Route.MANOEVER, Rahmen.zusammen(new byte[][] {m, Rahmen.zahl(10, 2, -90), Rahmen.zahl(10, 2, 45),
+            Rahmen.zahl(12, 2, 3), Rahmen.text(13, "Geheimau")}));
+        r.senden(Route.MANOEVER, Rahmen.zusammen(new byte[][] {Rahmen.manoever(2, 2, "B"), Rahmen.tlv(10, new byte[33])}));
+        r.senden(Route.MANOEVER, Rahmen.manoever(3, 2, "C"));
+        byte[] st = Rahmen.zusammen(new byte[][] {Rahmen.status(1, 1, 300, 5000, 300), Rahmen.zahl(2, 1, 1),
+            Rahmen.text(4, "Geheimziel"), Rahmen.zahl(16, 2, 0), Rahmen.zahl(18, 1, 1), Rahmen.text(19, "Apple Maps")});
+        r.senden(Route.STATUS, st);
+        r.senden(Route.STATUS, st);
+        byte[] spur = Rahmen.zusammen(new byte[][] {Rahmen.zahl(0, 2, 16), Rahmen.zahl(1, 2, 0),
+            Rahmen.tlv(2, Rahmen.zusammen(new byte[][] {Rahmen.zahl(0, 2, 0), Rahmen.zahl(1, 1, 0), Rahmen.zahl(2, 2, -90)})),
+            Rahmen.tlv(2, Rahmen.zusammen(new byte[][] {Rahmen.zahl(0, 2, 1), Rahmen.zahl(1, 1, 2),
+                Rahmen.tlv(2, new byte[] {0, 0, 0, 45}), Rahmen.zahl(3, 2, 45)})), Rahmen.text(3, "Geheimspur")});
+        r.senden(Route.SPUREN, spur);
+        lesen();
+        assertEquals(0, route.unstimmig);
+        assertEquals("13/64", zeige().element + "/" + zeige().richtung);
+        assertEquals(300, zeige().meter);
+        b.schreiben(t, 0);
+        String log = inhalt(ordner.getPath() + "/kombimod-navi.log");
+        assertTrue(log, log.indexOf("  Manoever + 10:-90 10:45 12:3 13:L9\n") >= 0);
+        assertTrue(log, log.indexOf("  Manoever + 10:0,0,0,0,0,0,0,0\n") >= 0);
+        String s = "  Status + 2:1 16:0 18:1 19:Apple_Maps\n";
+        assertTrue(log, log.indexOf(s) >= 0 && log.indexOf(s) == log.lastIndexOf(s));
+        assertTrue(log, log.indexOf("Nachricht 5204 Nr0 [0:0 1:0 2:-90] [0:1 1:2 2:0,45 3:45] 3:L11\n") >= 0);
+        assertTrue("keine Namen", log.indexOf("Geheim") < 0 && log.indexOf("Ringweg") < 0);
+        File[] f = ordner.listFiles();
+        for (int i = 0; i < f.length; i++) {
+            assertTrue(f[i].delete());
+        }
+        assertTrue(ordner.delete());
+        /* Zufall und Abgeschnittenes: wirft nie, bleibt kurz, liest nie ausserhalb der Nachricht. */
+        Random z = new Random(8);
+        for (int i = 0; i < 60000; i++) {
+            byte[] x = i % 3 == 0 ? new byte[z.nextInt(80)] : i % 3 == 1 ? (byte[]) spur.clone() : (byte[]) st.clone();
+            for (int k = 0; k < 4 && x.length > 0; k++) {
+                x[z.nextInt(x.length)] = (byte) z.nextInt(i % 2 == 0 ? 256 : 24);
+            }
+            int n = z.nextInt(x.length + 1);
+            assertTrue(Mitschrift.spuren(x, 0, n).length() < 500);
+            assertTrue(Mitschrift.status(x, 0, n).length() < 300 && Mitschrift.manoever(x, 0, n).length() < 300);
+        }
+    }
+
+    /** Echter Mitschnitt von Apple Karten (3 Spuren) aus einem oeffentlichen Issue (macheteHot/DiPlay, Nr. 6), Nummer einsetzbar. */
+    static byte[] SPUR_ECHT(int nr) {
+        String h = "00060000002a00060001" + "00" + (nr < 16 ? "0" : "") + Integer.toHexString(nr)
+            + "001500020006000000000005000100000600 02ffa6".replace(" ", "")
+            + "0015000200060000000100050001000006" + "00020000" + "001b0002000600000002000500010200060002000000060003005a";
+        byte[] b = new byte[h.length() / 2];
+        for (int i = 0; i < b.length; i++) {
+            b[i] = (byte) Integer.parseInt(h.substring(2 * i, 2 * i + 2), 16);
+        }
+        return b;
+    }
+
+    /** Je Spur {Winkel, Status}. */
+    static byte[] spuren(int nr, int[][] s) throws Exception {
+        byte[][] t = new byte[s.length + 1][];
+        t[0] = Rahmen.zahl(1, 2, nr);
+        for (int i = 0; i < s.length; i++) {
+            t[i + 1] = Rahmen.tlv(2, Rahmen.zusammen(new byte[][] {Rahmen.zahl(0, 2, i), Rahmen.zahl(1, 1, s[i][1]),
+                Rahmen.zahl(2, 2, s[i][0])}));
+        }
+        return Rahmen.zusammen(t);
+    }
+
+    private static String txt(int[] s) {
+        StringBuffer b = new StringBuffer();
+        for (int i = 0; i < s.length; i++) {
+            b.append(i == 0 ? "" : i % 3 == 0 ? " " : ".").append(s[i]);
+        }
+        return b.toString();
+    }
+
+    private static String spurenNach(byte[] n) {
+        Spuren s = new Spuren();
+        s.hinweis(n, 0, n.length);
+        byte[] st = Rahmen.zahl(18, 1, 1);
+        s.status(st, 0, st.length);
+        st = Rahmen.zahl(16, 2, 5);
+        s.status(st, 0, st.length);
+        return txt(s.jetzt(0));
+    }
+
+    public void testSpuren() throws Exception {
+        assertEquals(81, SPUR_ECHT(5).length);
+        assertEquals("64.-1.0 0.-1.0 192.0.2", spurenNach(SPUR_ECHT(5)));
+        byte[] nr = Rahmen.zahl(1, 2, 5);
+        /* Liste leer, nur hervorgehoben; Reihenfolge der Gruppen egal; Wenden wird scharf; 1000 = keine Richtung. */
+        byte[] a = Rahmen.tlv(2, Rahmen.zusammen(new byte[][] {Rahmen.zahl(0, 2, 1), Rahmen.zahl(1, 1, 2), Rahmen.zahl(3, 2, 90)}));
+        byte[] b = Rahmen.tlv(2, Rahmen.zusammen(new byte[][] {Rahmen.zahl(0, 2, 0), Rahmen.zahl(1, 1, 1), Rahmen.zahl(2, 2, -180),
+            Rahmen.zahl(2, 2, -90)}));
+        byte[] c = Rahmen.tlv(2, Rahmen.zusammen(new byte[][] {Rahmen.zahl(0, 2, 2), Rahmen.zahl(1, 1, 9), Rahmen.zahl(2, 2, 1000)}));
+        assertEquals("96.64.1 192.-1.2 255.-1.0", spurenNach(Rahmen.zusammen(new byte[][] {nr, a, b, c})));
+        /* Doppelter Platz, Luecke, kaputte Laenge: lieber nichts. */
+        assertEquals("", spurenNach(Rahmen.zusammen(new byte[][] {nr, a, a, b})));
+        assertEquals("", spurenNach(Rahmen.zusammen(new byte[][] {nr, b, c})));
+        byte[] k = Rahmen.zusammen(new byte[][] {nr, a, b});
+        assertEquals("", spurenNach(kurz(k, k.length - 1)));
+        /* Mehr als sechs: links nicht empfohlene weg, sonst rechts. */
+        int[][] acht = {{-90, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {45, 2}, {90, 2}};
+        assertEquals("0.-1.0 0.-1.0 0.-1.0 0.-1.0 224.-1.2 192.-1.2", spurenNach(spuren(5, acht)));
+        acht[0][1] = 2;
+        assertEquals("links und rechts empfohlen passt nicht in sechs: keine", "", spurenNach(spuren(5, acht)));
+        /* Kaputte Felder zaehlen nicht als fehlend: ungerade Winkel, doppelte Hervorhebung, falsche Breiten. */
+        byte[] pos = Rahmen.zahl(0, 2, 0);
+        assertEquals("", spurenNach(Rahmen.zusammen(new byte[][] {nr, Rahmen.tlv(2, Rahmen.zusammen(new byte[][] {pos,
+            Rahmen.tlv(2, new byte[] {0, 90, 0})}))})));
+        assertEquals("", spurenNach(Rahmen.zusammen(new byte[][] {nr, Rahmen.tlv(2, Rahmen.zusammen(new byte[][] {pos,
+            Rahmen.zahl(3, 2, 90), Rahmen.zahl(3, 2, 0)}))})));
+        assertEquals("", spurenNach(Rahmen.zusammen(new byte[][] {nr, Rahmen.tlv(2, Rahmen.zusammen(new byte[][] {pos,
+            Rahmen.zahl(1, 2, 2), Rahmen.zahl(2, 2, 0)}))})));
+        assertEquals("192.-1.0", spurenNach(Rahmen.zusammen(new byte[][] {nr, Rahmen.tlv(2, Rahmen.zusammen(new byte[][] {pos,
+            Rahmen.zahl(2, 2, 90)}))})));
+        /* Nur der Hinweis aus Feld 16, nur wenn Feld 18 = 1, kurzer Aussetzer wird ueberbrueckt. */
+        Spuren s = new Spuren();
+        for (int i = 0; i < 200; i++) {
+            byte[] x = spuren(i, new int[][] {{0, i % 3}});
+            s.hinweis(x, 0, x.length);
+        }
+        assertEquals("", txt(s.jetzt(0)));
+        byte[] st = Rahmen.zusammen(new byte[][] {Rahmen.zahl(16, 2, 199), Rahmen.zahl(18, 1, 1)});
+        s.status(st, 0, st.length);
+        assertEquals("0.-1.1", txt(s.jetzt(10000)));
+        st = Rahmen.zahl(18, 1, 0);
+        s.status(st, 0, st.length);
+        assertEquals("0.-1.1", txt(s.jetzt(11900)));
+        assertEquals("", txt(s.jetzt(12100)));
+        st = Rahmen.zusammen(new byte[][] {Rahmen.zahl(16, 2, 3), Rahmen.zahl(18, 1, 1)});
+        s.status(st, 0, st.length);
+        assertEquals("laengst verdraengt", "", txt(s.jetzt(20000)));
+        /* Ueberbrueckt wird nur derselbe Hinweis: Wechsel auf einen unbekannten, kaputtes Feld oder Ersatz loeschen sofort. */
+        st = Rahmen.zusammen(new byte[][] {Rahmen.zahl(16, 2, 199), Rahmen.zahl(18, 1, 1)});
+        s.status(st, 0, st.length);
+        assertEquals("0.-1.1", txt(s.jetzt(30000)));
+        byte[] weg = Rahmen.zahl(16, 2, 777);
+        s.status(weg, 0, weg.length);
+        assertEquals("anderer Hinweis, noch unbekannt", "", txt(s.jetzt(30100)));
+        s.status(st, 0, st.length);
+        assertEquals("0.-1.1", txt(s.jetzt(30200)));
+        weg = Rahmen.zahl(16, 1, 7);
+        s.status(weg, 0, weg.length);
+        assertEquals("Feld 16 mit falscher Breite", "", txt(s.jetzt(30300)));
+        s.status(st, 0, st.length);
+        assertEquals("0.-1.1", txt(s.jetzt(30400)));
+        weg = spuren(199, new int[][] {{0, 1}, {0, 1}});
+        s.hinweis(weg, 0, weg.length - 1);
+        assertEquals("Ersatz ist unbrauchbar", "", txt(s.jetzt(30500)));
+        /* Lange Fahrt, dann neue Zaehlung: Die frischen Hinweise bleiben, die alten weichen. */
+        s = new Spuren();
+        for (int i = 0; i < 110; i++) {
+            byte[] x = spuren(i < 90 ? i : i - 90, new int[][] {{i < 90 ? 0 : 90, 2}});
+            s.hinweis(x, 0, x.length);
+            if (i == 89) {
+                s.routeEnde();
+            }
+        }
+        for (int i = 0; i < 20; i++) {
+            st = Rahmen.zusammen(new byte[][] {Rahmen.zahl(16, 2, i), Rahmen.zahl(18, 1, 1)});
+            s.status(st, 0, st.length);
+            assertEquals("192.-1.2", txt(s.jetzt(i)));
+        }
+        Random z = new Random(5);
+        for (int i = 0; i < 60000; i++) {
+            byte[] x = i % 2 == 0 ? SPUR_ECHT(5) : new byte[z.nextInt(90)];
+            for (int j = 0; j < 4 && x.length > 0; j++) {
+                x[z.nextInt(x.length)] = (byte) z.nextInt(i % 3 == 0 ? 256 : 8);
+            }
+            int n = z.nextInt(x.length + 1);
+            s.hinweis(x, 0, n);
+            s.status(x, 0, n);
+            int[] r = s.jetzt(i * 1000L);
+            assertTrue(r.length % 3 == 0 && r.length <= 18);
+            for (int j = 0; j < r.length; j += 3) {
+                assertTrue(r[j] >= 0 && r[j] <= 255 && r[j] != 128 && r[j + 1] >= -1 && r[j + 1] < 255 && r[j + 2] >= 0 && r[j + 2] <= 2);
+            }
+        }
+    }
+
+    private static byte[] kurz(byte[] b, int n) {
+        byte[] r = new byte[n];
+        System.arraycopy(b, 0, r, 0, n);
+        return r;
+    }
+
+    private static String fein(int typ, int winkel, int[] andere, boolean lv) {
+        Route.Stand s = new Route.Stand();
+        s.aktiv = true;
+        s.pfeil = true;
+        s.index = 1;
+        s.typ = typ;
+        s.winkel = winkel;
+        s.andere = andere;
+        s.linksverkehr = lv;
+        s.meter = 200;
+        s.naehe = 200;
+        Anzeige a = Anzeige.von(s, 7);
+        StringBuffer b = new StringBuffer(a.element + "/" + a.richtung);
+        for (int i = 0; i < a.neben.length(); i++) {
+            b.append(i == 0 ? " N" : ",").append((int) a.neben.charAt(i));
+        }
+        return b.toString();
+    }
+
+    public void testFeineTabelle() {
+        int k = Route.KEIN_WINKEL;
+        int[] o = {};
+        Object[][] t = {{new int[] {1, k}, "13/64"}, {new int[] {2, 45}, "13/192"}, {new int[] {3, k}, "13/0"},
+            {new int[] {47, k}, "13/96"}, {new int[] {48, k}, "13/160"}, {new int[] {49, k}, "13/32"}, {new int[] {50, k}, "13/224"},
+            {new int[] {13, k}, "19/64"}, {new int[] {14, k}, "19/192"}, {new int[] {52, k}, "19/64"}, {new int[] {53, k}, "19/192"},
+            {new int[] {8, 20}, "13/224 N0"}, {new int[] {8, -20}, "13/32 N0"}, {new int[] {8, k}, "13/224 N0"},
+            {new int[] {22, k}, "13/32 N0"}, {new int[] {23, k}, "13/224 N0"}, {new int[] {9, k}, "13/224"},
+            {new int[] {4, 180}, "25/64"}, {new int[] {19, k}, "21/128"}, {new int[] {24, k}, "3/64"}, {new int[] {25, k}, "3/192"},
+            {new int[] {12, k}, "3/0"}, {new int[] {5, k}, "11/0"}, {new int[] {7, k}, "26/192"}, {new int[] {51, 180}, "13/160"},
+            {new int[] {51, -50}, "13/32"}, {new int[] {30, -98}, "21/64"}, {new int[] {28, 70}, "21/208"},
+            {new int[] {28, k}, "21/192"}, {new int[] {29, k}, "21/0"}, {new int[] {30, 0}, "21/64"}, {new int[] {31, 175}, "21/128"}};
+        for (int i = 0; i < t.length; i++) {
+            int[] e = (int[]) t[i][0];
+            assertEquals("Typ " + e[0] + " Winkel " + e[1], t[i][1], fein(e[0], e[1], o, false));
+        }
+        /* Kreisel geradeaus: echte Null von Apple Karten gegen Platzhalter. */
+        assertEquals("21/0 N192,64", fein(30, 0, new int[] {90, -91}, false));
+        assertEquals("21/64 N0,192", fein(30, 0, new int[] {0, 90, -91}, false));
+        assertEquals("22/64", fein(28, k, o, true));
+        assertEquals("25/192", fein(4, k, o, true));
+        assertEquals("13/32 N0", fein(8, k, o, true));
+        assertEquals("13/64 N0,192", fein(1, k, new int[] {5, 90, 88, 180, -90}, false));
+        assertEquals("Gabel ohne Nebenstrassen", "19/64", fein(13, k, new int[] {45}, false));
+        /* Alles, was das Kombi leer liesse, darf nie herauskommen. */
+        for (int typ = -1; typ <= 54; typ++) {
+            for (int w = -180; w <= 181; w++) {
+                String s = fein(typ, w == 181 ? k : w, new int[] {-180, w == 181 ? 0 : -w, 33}, (w & 1) == 0);
+                assertFalse(s, s.startsWith("13/128") || s.startsWith("17/") || s.startsWith("18/") || s.indexOf("128,") > 0);
+                if (s.startsWith("13/")) {
+                    int r = Integer.parseInt(s.substring(3).split(" ")[0]);
+                    assertEquals(s, 0, r % 32);
+                }
+            }
+        }
+        assertEquals("Ausf. 12 ", Anzeige.ausfahrt("Exit 12"));
+        assertEquals("Ausf. 23B ", Anzeige.ausfahrt("Ausfahrt 23B"));
+        assertEquals("Ausf. 7 ", Anzeige.ausfahrt("7"));
+        assertEquals("", Anzeige.ausfahrt(""));
+        assertEquals("", Anzeige.ausfahrt("Musterstadt-Sued"));
+        assertEquals("", Anzeige.ausfahrt("12 Musterstadt-Sued"));
+    }
+
+    private Anzeige sieben() {
+        return Anzeige.von(route.stand(t), 7);
+    }
+
+    /** Faehrt mit kmh auf Schritt nr zu, meldet jede Sekunde auf 10 m gerundet. Liefert die Entfernung beim ersten Pfeil. */
+    private int anfahrt(int nr, int ab, int kmh) throws Exception {
+        return anfahrt(nr, ab, kmh, 10);
+    }
+
+    private int anfahrt(int nr, int ab, int kmh, int stufe) throws Exception {
+        int erster = -1;
+        long t0 = t;
+        for (;;) {
+            int m = (int) (ab - (t - t0) / 1000.0 * kmh / 3.6);
+            if (m <= 0) {
+                break;
+            }
+            r.zeit = t;
+            r.senden(Route.STATUS, Rahmen.zusammen(new byte[][] {Rahmen.zahl(1, 1, 1), Rahmen.zahl(10, 4, m > 1000 ? m / stufe * stufe : m / 10 * 10),
+                Rahmen.zahl(13, 2, nr)}));
+            lesen();
+            Anzeige a = sieben();
+            assertNotNull("bei " + nr + " " + m + " Zustand " + leser.zustand + " aktiv " + route.stand(t).aktiv + " idx " + route.stand(t).index + " n " + route.anzahlFuerTest() + " stau " + route.stau() + " unst " + route.unstimmig, a);
+            if (a.element != Anzeige.FOLGEN) {
+                erster = erster < 0 ? m : erster;
+            } else {
+                assertTrue("Pfeil verschwindet nicht wieder bei " + m, erster < 0);
+            }
+            t += 1000;
+            r.lebt();
+        }
+        return erster;
+    }
+
+    public void testPfeilNachTempo() throws Exception {
+        for (int i = 1; i < 50; i++) {
+            r.senden(Route.MANOEVER, Rahmen.manoever(i, 2, "Weg " + i));
+            r.lebt();
+            lesen();
+        }
+        int m = anfahrt(1, 2500, 50);
+        assertTrue("Stadt: " + m, m <= 310 && m >= 250);
+        m = anfahrt(2, 2500, 130);
+        assertTrue("Autobahn: " + m, m <= 1010 && m >= 930);
+        m = anfahrt(3, 700, 30);
+        assertTrue("wieder Stadt, sobald das Tempo klar ist: " + m, m <= 700);
+        m = anfahrt(4, 900, 45);
+        assertTrue("Tempo gilt weiter: " + m, m <= 310 && m >= 250);
+        /* Stau kurz vor der Ausfahrt: Der Pfeil bleibt (anfahrt prueft das). */
+        m = anfahrt(5, 2000, 120);
+        assertTrue(m > 900);
+        /* Grobe Zahlen ueber 1 km, jede Startlage. */
+        for (int i = 0; i < 10; i++) {
+            m = anfahrt(6 + 2 * i, 1300 - 15 * i, 50, 100);
+            m = anfahrt(7 + 2 * i, 1300 - 13 * i, 50, 100);
+            assertTrue("Stadt, 100er " + i + ": " + m, m <= 310 && m >= 250);
+        }
+        m = anfahrt(27, 4000, 130, 1000);
+        m = anfahrt(28, 5000, 130, 1000);
+        assertTrue("Autobahn, 1000er: " + m, m >= 900);
+        /* Landstrasse mit konstant 75 km/h und groben Zahlen ueber 1 km: nie langsam gewesen, also frueh. */
+        m = anfahrt(29, 3000, 75, 100);
+        m = anfahrt(30, 3000, 75, 100);
+        assertTrue("75 km/h, 100er: " + m, m >= 900);
+        /* Nach Stadtfahrt und Routenende ist das Tempo wieder unbekannt: lieber frueh. */
+        m = anfahrt(31, 2500, 40);
+        assertTrue(m <= 310);
+        r.senden(Route.STATUS, Rahmen.zahl(1, 1, 0));
+        lesen();
+        r.senden(Route.MANOEVER, Rahmen.manoever(1, 2, "Neu"));
+        m = anfahrt(1, 1200, 40);
+        assertTrue("neue Route: " + m, m >= 900);
+    }
+
+    /** Nach der Kreuzung sofort weg: keine alten Spuren und kein ferner Pfeil. */
+    public void testSchrittwechselNimmtSpurenWeg() throws Exception {
+        r.senden(Route.SPUREN, SPUR_ECHT(0));
+        r.senden(Route.MANOEVER, Rahmen.zusammen(new byte[][] {Rahmen.manoever(1, 8, "A"), Rahmen.text(13, "Exit 12"),
+            Rahmen.zahl(10, 2, 90)}));
+        r.senden(Route.MANOEVER, Rahmen.manoever(2, 1, "B", 5000));
+        r.senden(Route.STATUS, Rahmen.zusammen(new byte[][] {Rahmen.status(1, 1, 20, 9000, 600), Rahmen.zahl(16, 2, 0),
+            Rahmen.zahl(18, 1, 1)}));
+        lesen();
+        assertEquals("Ausf. 12 A", sieben().text);
+        assertEquals(9, sieben().spuren.length);
+        /* Schrittwechsel und "Spuren aus" in getrennten Nachrichten, dazwischen wird angezeigt. */
+        r.senden(Route.STATUS, Rahmen.zusammen(new byte[][] {Rahmen.zahl(10, 4, 5000), Rahmen.zahl(13, 2, 2)}));
+        lesen();
+        assertEquals("11/0", sieben().element + "/" + sieben().richtung);
+        assertEquals(0, sieben().spuren.length);
+        for (int i = 0; i < 16; i++) {
+            if (i == 8) {
+                r.senden(Route.STATUS, Rahmen.zahl(18, 1, 0)); /* kommt erst 2 s spaeter */
+            }
+            lesen();
+            r.lebt();
+            assertEquals("11/0", sieben().element + "/" + sieben().richtung);
+            assertEquals(0, sieben().spuren.length);
+        }
+        /* Spuren schon weit vorher: Pfeil kommt mit und bleibt, auch wenn sie wieder ausgehen. */
+        r.senden(Route.STATUS, Rahmen.zusammen(new byte[][] {Rahmen.zahl(10, 4, 4000), Rahmen.zahl(18, 1, 1)}));
+        lesen();
+        assertEquals("13/64", sieben().element + "/" + sieben().richtung);
+        assertEquals(9, sieben().spuren.length);
+        r.senden(Route.STATUS, Rahmen.zusammen(new byte[][] {Rahmen.zahl(10, 4, 3500), Rahmen.zahl(18, 1, 0)}));
+        t += 3000;
+        lesen();
+        assertEquals(0, sieben().spuren.length);
+        assertEquals("13/64", sieben().element + "/" + sieben().richtung);
+        /* Kurz leere Manoeverliste, dann dieselbe Nummer: Der Pfeil kommt sofort wieder. */
+        r.lebt();
+        r.senden(Route.STATUS, Rahmen.tlv(13, new byte[0]));
+        lesen();
+        r.senden(Route.STATUS, Rahmen.zusammen(new byte[][] {Rahmen.zahl(10, 4, 3400), Rahmen.zahl(13, 2, 2)}));
+        lesen();
+        assertEquals("13/64", sieben().element + "/" + sieben().richtung);
+        /* Nummer 1 neu vergeben, ohne dass eine Neuberechnung zu sehen war. */
+        r.senden(Route.MANOEVER, Rahmen.manoever(1, 1, "C"));
+        r.senden(Route.STATUS, Rahmen.zusammen(new byte[][] {Rahmen.zahl(10, 4, 5000), Rahmen.zahl(13, 2, 1)}));
+        lesen();
+        assertEquals("11/0", sieben().element + "/" + sieben().richtung);
+        r.senden(Route.STATUS, Rahmen.meter(200));
+        lesen();
+        assertEquals("C", sieben().text);
+        assertEquals("", sieben().neben);
+        /* Neu vergebene Nummer mit anderem Typ: der alte Winkel zaehlt nicht mehr. */
+        r.lebt();
+        r.senden(Route.MANOEVER, Rahmen.zusammen(new byte[][] {Rahmen.manoever(7, 30, "Kreisel"), Rahmen.zahl(11, 2, -98)}));
+        r.senden(Route.STATUS, Rahmen.zusammen(new byte[][] {Rahmen.zahl(10, 4, 100), Rahmen.zahl(13, 2, 7)}));
+        lesen();
+        assertEquals("21/64", sieben().element + "/" + sieben().richtung);
+        r.senden(Route.MANOEVER, Rahmen.manoever(7, 8, "X99"));
+        lesen();
+        assertEquals("13/224", sieben().element + "/" + sieben().richtung);
+        /* Ein einmal gezeigter Pfeil passt nicht zu einem spaeteren Durchgang derselben Nummer. */
+        r.lebt();
+        r.senden(Route.MANOEVER, Rahmen.manoever(8, 1, "D"));
+        r.senden(Route.STATUS, Rahmen.zusammen(new byte[][] {Rahmen.zahl(10, 4, 4000), Rahmen.zahl(13, 2, 8)}));
+        lesen();
+        assertEquals("11/0", sieben().element + "/" + sieben().richtung);
+        r.senden(Route.STATUS, Rahmen.zusammen(new byte[][] {Rahmen.zahl(10, 4, 3000), Rahmen.zahl(13, 2, 7)}));
+        lesen();
+        assertEquals("11/0", sieben().element + "/" + sieben().richtung);
+        /* Was an unsere Komponente ging, ueberschreibt eine allgemeine Nachricht nicht. */
+        r.lebt();
+        r.senden(Route.MANOEVER, Rahmen.zusammen(new byte[][] {Rahmen.zahl(0, 2, 30), Rahmen.zahl(1, 2, 7), Rahmen.zahl(10, 2, 90),
+            Rahmen.text(13, "Exit 5")}));
+        r.senden(Route.MANOEVER, Rahmen.zusammen(new byte[][] {Rahmen.zahl(1, 2, 7), Rahmen.zahl(10, 2, -90), Rahmen.text(13, "Exit 9")}));
+        r.senden(Route.STATUS, Rahmen.meter(200));
+        lesen();
+        assertEquals("Ausf. 5 X99", sieben().text);
+        assertEquals("\0\u00c0", sieben().neben);
+    }
+
+    /** Neuberechnung: Hinweise bleiben gespeichert, gelten aber erst wieder, wenn der Status sie nennt. Routenende: alles weg. */
+    public void testNeuberechnungUndSpuren() throws Exception {
+        r.senden(Route.SPUREN, SPUR_ECHT(3));
+        r.senden(Route.MANOEVER, Rahmen.manoever(1, 2, "A"));
+        byte[] an = Rahmen.zusammen(new byte[][] {Rahmen.status(1, 1, 200, 5000, 300), Rahmen.zahl(16, 2, 3), Rahmen.zahl(18, 1, 1)});
+        r.senden(Route.STATUS, an);
+        lesen();
+        assertEquals(9, sieben().spuren.length);
+        assertEquals("Option 4 zeigt nie Spuren", 0, Anzeige.von(route.stand(t), 4).spuren.length);
+        /* Ampel: 60 s nichts, alles bleibt. */
+        for (int i = 0; i < 60; i++) {
+            t += 1000;
+            r.lebt();
+            lesen();
+        }
+        assertEquals(9, sieben().spuren.length);
+        int[] folge = {5, 0, 3};
+        for (int i = 0; i < folge.length; i++) {
+            r.senden(Route.STATUS, Rahmen.zahl(1, 1, folge[i]));
+            lesen();
+            assertNull(sieben());
+        }
+        r.senden(Route.MANOEVER, Rahmen.manoever(1, 1, "B"));
+        r.senden(Route.STATUS, Rahmen.status(1, 1, 200, 5000, 300));
+        lesen();
+        assertEquals("13/64", sieben().element + "/" + sieben().richtung);
+        assertEquals("erst wenn der Status sie wieder nennt", 0, sieben().spuren.length);
+        r.senden(Route.STATUS, Rahmen.zusammen(new byte[][] {Rahmen.zahl(16, 2, 3), Rahmen.zahl(18, 1, 1)}));
+        lesen();
+        assertEquals("das iPhone schickt Bekanntes nicht noch einmal", 9, sieben().spuren.length);
+        /* Echtes Routenende gleich danach (keine 5 davor), neue Route mit denselben Nummern: Altes gilt nicht mehr. */
+        r.lebt();
+        r.senden(Route.STATUS, Rahmen.zahl(1, 1, 0));
+        lesen();
+        assertNull(sieben());
+        r.senden(Route.MANOEVER, Rahmen.manoever(1, 1, "C"));
+        r.senden(Route.STATUS, an);
+        lesen();
+        assertEquals("13/64", sieben().element + "/" + sieben().richtung);
+        assertEquals("Hinweis 3 der alten Route", 0, sieben().spuren.length);
+        r.senden(Route.SPUREN, spuren(3, new int[][] {{-90, 2}, {0, 0}}));
+        lesen();
+        assertEquals("64.-1.2 0.-1.0", txt(sieben().spuren));
+        /* Neue Verbindung: ebenfalls alles weg. */
+        r.gen++;
+        r.senden(Route.MANOEVER, Rahmen.manoever(1, 1, "D"));
+        r.senden(Route.STATUS, an);
+        lesen();
+        assertEquals(0, sieben().spuren.length);
+    }
+
     private void status(int meter, long abstand) throws Exception {
         r.zeit += abstand;
         r.herz++;

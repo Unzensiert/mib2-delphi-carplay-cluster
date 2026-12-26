@@ -52,7 +52,7 @@ ls "$T/root/extbin/apps/hmi/HMI/jar" | grep -q 'kombimod-' && nok "Reste im jar-
 
 # 2. Zweimal installieren -> verweigert, nichts veraendert
 [ "$(lauf install.sh anruf)" = 0 ] && grep -q "bereits installiert" "$T/ausgabe" && [ -f "$T/root/extbin/apps/kombimod/anruf-probe" ] && [ -f "$T/root/extbin/apps/kombimod/titel-probe" ] && ok "zweites Modul (anruf): nur Probestart gesetzt" || { nok "zweites Modul"; cat "$T/ausgabe"; }
-[ "$(lauf install.sh navi)" = 0 ] && grep -q "bereits installiert" "$T/ausgabe" && [ -f "$T/root/extbin/apps/kombimod/navi-probe" ] && [ "$(cat "$T/root/extbin/apps/kombimod/navi-option")" = 4 ] && [ -f "$T/root/extbin/apps/kombimod/titel-probe" ] && [ -f "$T/root/extbin/apps/kombimod/anruf-probe" ] && ok "drittes Modul (navi): nur Probestart gesetzt" || { nok "drittes Modul"; cat "$T/ausgabe"; }
+[ "$(lauf install.sh navi)" = 0 ] && grep -q "bereits installiert" "$T/ausgabe" && [ -f "$T/root/extbin/apps/kombimod/navi-probe" ] && [ "$(cat "$T/root/extbin/apps/kombimod/navi-option")" = 7 ] && [ -f "$T/root/extbin/apps/kombimod/titel-probe" ] && [ -f "$T/root/extbin/apps/kombimod/anruf-probe" ] && ok "drittes Modul (navi): nur Probestart gesetzt" || { nok "drittes Modul"; cat "$T/ausgabe"; }
 printf 'x' >> "$T/root/extbin/apps/hmi/HMI/jar/TestInterface-H25.14.89/kombimod/Log.class"
 [ "$(lauf install.sh)" = 1 ] && grep -q "andere kombimod-Version" "$T/ausgabe" && ok "andere installierte Version verweigert" || { nok "andere Version"; cat "$T/ausgabe"; }
 cp "$T/sd/dateien/kombimod/Log.class" "$T/root/extbin/apps/hmi/HMI/jar/TestInterface-H25.14.89/kombimod/Log.class"

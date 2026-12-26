@@ -12,6 +12,8 @@ package kombimod.navi;
 final class Route implements Ringleser.Empfaenger {
     static final int STATUS = 0x5201;
     static final int MANOEVER = 0x5202;
+    /** Spurhinweise, siehe Spuren. */
+    static final int SPUREN = 0x5204;
     static final int KEIN_WINKEL = 1000;
     static final int ANGEKOMMEN = 2;
     static final long STILLE_MS = 120000;
@@ -42,6 +44,10 @@ final class Route implements Ringleser.Empfaenger {
         int anfangsMeter = -1;
         String anweisung = "";
         String strasse = "";
+        /** Winkel der uebrigen Strassen (Feld 10), ohne die eigene. */
+        int[] andere = new int[0];
+        /** Ausfahrt laut App (Feld 13), z. B. "Exit 12". */
+        String ausfahrt = "";
         /** Bitmaske der Felder, die ausdruecklich an unsere Komponente gerichtet waren. */
         int gerichtet;
     }
@@ -60,6 +66,11 @@ final class Route implements Ringleser.Empfaenger {
         /** Nur fuer die Naeherungsschwelle: bester bekannter Abstand, -1 = unbekannt. */
         int naehe = -1;
         String text = "";
+        int[] andere = new int[0];
+        String ausfahrt = "";
+        int[] spuren = Spuren.KEINE;
+        /** Nur Option 7: Das Manoever ist nah genug fuer den Pfeil (nach Tempo), oder er war schon zu sehen. */
+        boolean pfeil;
         /** Zum naechsten Schritt ist nichts Verwertbares da. */
         boolean ohneSchritt;
     }
@@ -86,12 +97,43 @@ final class Route implements Ringleser.Empfaenger {
     private long letzteTreiberZeit = -1;
     private int imTakt;
 
+    final Spuren spuren = new Spuren();
+    /** Tempo aus der sinkenden Entfernung: unbekannt gilt wie schnell, dann kommt der Pfeil lieber zu frueh. */
+    static final int NAH_STADT = 300;
+    static final int NAH_SCHNELL = 1000;
+    static final int SCHNELL_AB_KMH = 80;
+    static final int LANGSAM_AB_KMH = 60;
+    private boolean langsam;
+    private int tempoMeter = -1;
+    /** Die Entfernung ist seit Beginn der Messung einmal gesprungen: Ab da zaehlt nur noch ganze Stufen. */
+    private boolean tempoGenau;
+    private long tempoZeit;
+    /** Fuer diesen Schritt war der Pfeil schon zu sehen, er verschwindet nicht wieder. */
+    private int pfeilIndex = -1;
+    /** Letzte gueltige Manoevernummer aus dem Status, -1 nach einem Ruecksetzen. */
+    private int letzterSchritt = -1;
+    private long rechnetBis;
+
     /** Verworfene (unstimmige) Nachrichten, nur Diagnose. */
     int unstimmig;
 
     /* ---------- Ringleser.Empfaenger ---------- */
 
+    /** Vom Ringleser: neue Verbindung oder neuer Treiberlauf. */
     public void verwerfen() {
+        ruecksetzen(false);
+    }
+
+    /** Routenende (alles weg) oder Neuberechnung (Spurhinweise bleiben gespeichert, siehe Spuren.routeEnde). */
+    private void ruecksetzen(boolean neuberechnung) {
+        if (neuberechnung) {
+            spuren.routeEnde();
+        } else {
+            spuren.leeren();
+        }
+        letzterSchritt = -1;
+        langsam = false;
+        pfeilIndex = -1;
         schritte = new Schritt[SCHRITTE];
         anzahl = 0;
         zustand = 0;
@@ -103,6 +145,7 @@ final class Route implements Ringleser.Empfaenger {
 
     /** Schritte und Grundzustand behalten; Index, Entfernungen und Zeit erst wieder nach neuem Status. */
     public void luecke() {
+        spuren.leeren();
         indexWeg();
         zielMeter = -1;
         restSekunden = -1;
@@ -138,8 +181,11 @@ final class Route implements Ringleser.Empfaenger {
     public void nachricht(int id, byte[] b, int start, int len, long jetzt) {
         takt();
         if (id != STATUS && id != MANOEVER) {
+            if (id == SPUREN) {
+                spuren.hinweis(b, start, len);
+            }
             if (bericht != null) {
-                bericht.unbekannt(id);
+                bericht.andere(id, id == SPUREN ? Mitschrift.spuren(b, start, len) : "");
             }
             return;
         }
@@ -150,10 +196,15 @@ final class Route implements Ringleser.Empfaenger {
         }
         if (id == STATUS) {
             status(b, jetzt);
+            spuren.status(b, start, len);
         } else {
             manoever(b, jetzt);
+            zusatz(b, start, len);
         }
         melden(id, b);
+        if (bericht != null) {
+            bericht.zusatz(id == STATUS, id == STATUS ? Mitschrift.status(b, start, len) : Mitschrift.manoever(b, start, len));
+        }
     }
 
     /** Nur Zustaende und Zahlen, nie Texte. */
@@ -181,6 +232,7 @@ final class Route implements Ringleser.Empfaenger {
         index = -1;
         zweiter = -1;
         meter = -1;
+        tempoMeter = -1;
     }
 
     /** Fuellt ab/laenge (-1 = fehlt). Jeder Durchlauf verbraucht mindestens 4 Byte. */
@@ -272,19 +324,25 @@ final class Route implements Ringleser.Empfaenger {
         }
         /* Stille bei laufender Fuehrung blendet nur aus (stand()); der naechste Status bringt sie zurueck. */
         if (abgelaufen(jetzt) && (zustand == ANGEKOMMEN || zustand == 0)) {
-            verwerfen();
+            ruecksetzen(false);
         }
         if (roh < 0 && zustand == 0) {
             return;
         }
         empfangen = jetzt;
         if (roh == 0) {
-            verwerfen();
+            /* Die 0 gehoert zur Neuberechnung (1, 5, 0, 3, 1), wenn kurz vorher die 5 kam. */
+            boolean rechnet = zustand == 5 || jetzt < rechnetBis;
+            rechnetBis = 0; /* gilt fuer genau eine 0: die naechste ist ein echtes Ende */
+            ruecksetzen(rechnet);
             return;
+        }
+        if (neu == 5) {
+            rechnetBis = jetzt + 30000;
         }
         boolean ankunft = neu == ANGEKOMMEN || zustand == ANGEKOMMEN;
         if (neu != zustand && (ankunft || (neu == 3 || neu == 5) && zustand != 0 || neu == 4 && zustand == 6)) {
-            verwerfen();
+            ruecksetzen(!ankunft);
         }
         if (neu == 6 && zustand != 6) {
             indexWeg();
@@ -297,6 +355,15 @@ final class Route implements Ringleser.Empfaenger {
             erster = erster == KEIN_INDEX ? -1 : erster;
             if (erster != index || erster < 0) {
                 meter = -1;
+                tempoMeter = -1;
+                /* Nur eine andere gueltige Nummer ist ein neues Manoever, eine kurz leere Liste nicht. */
+                if (erster >= 0 && erster != letzterSchritt) {
+                    spuren.neuerSchritt();
+                    letzterSchritt = erster;
+                }
+                if (erster >= 0 && pfeilIndex != erster) {
+                    pfeilIndex = -1;
+                }
                 indexZeit = jetzt;
             }
             index = erster;
@@ -304,8 +371,13 @@ final class Route implements Ringleser.Empfaenger {
             zweiter = zweiter == KEIN_INDEX || zweiter == index ? -1 : zweiter;
         }
         if (da(10) && index >= 0) {
+            int vorher = meter;
             meter = zahl(b, 10);
             meterZeit = jetzt;
+            if (vorher >= 0 && meter > vorher + 1000) {
+                pfeilIndex = -1; /* dieselbe Nummer, aber offenbar ein anderes Manoever */
+            }
+            tempo(jetzt);
         }
         if (da(6)) {
             restSekunden = zahl(b, 6);
@@ -330,7 +402,7 @@ final class Route implements Ringleser.Empfaenger {
             return;
         }
         if (abgelaufen(jetzt) && (zustand == ANGEKOMMEN || zustand == 0)) {
-            verwerfen();
+            ruecksetzen(false);
         }
         empfangen = jetzt;
         int nr = Ringleser.u16(b, ab[1]);
@@ -351,6 +423,15 @@ final class Route implements Ringleser.Empfaenger {
         }
         if ((maske & 1 << 3) != 0) {
             int t = b[ab[3]] & 0xFF;
+            if (s.typ >= 0 && s.typ != t) {
+                /* Nummer neu vergeben: Richtungsangaben des alten Manoevers gelten nicht mehr. */
+                s.andere = new int[0];
+                s.ausfahrt = "";
+                s.winkel = KEIN_WINKEL;
+                s.kreuzung = -1;
+                s.gerichtet &= ~((1 << 9 | 1 << 10 | 1 << 11 | 1 << 13) & ~maske);
+                pfeilIndex = pfeilIndex == nr ? -1 : pfeilIndex;
+            }
             s.typ = t <= 53 ? t : -1;
         }
         if ((maske & 1 << 4) != 0) {
@@ -371,6 +452,81 @@ final class Route implements Ringleser.Empfaenger {
             int w = (short) Ringleser.u16(b, ab[11]);
             s.winkel = w >= -180 && w <= 180 ? w : KEIN_WINKEL;
         }
+    }
+
+    /** Felder 10 (mehrfach) und 13 des Manoevers. Die Laengen hat zerlegen() schon geprueft. */
+    private void zusatz(byte[] b, int start, int len) {
+        Schritt s = da(1) ? finden(Ringleser.u16(b, ab[1])) : null;
+        if (s == null) {
+            return;
+        }
+        /* Wie bei den anderen Feldern: Was ausdruecklich an unsere Komponente ging, ueberschreibt eine allgemeine Nachricht nicht. */
+        boolean fuerUns = da(0);
+        boolean darf10 = fuerUns || (s.gerichtet & 1 << 10) == 0;
+        boolean darf13 = fuerUns || (s.gerichtet & 1 << 13) == 0;
+        int[] w = new int[16];
+        int n = 0;
+        boolean gefunden = false;
+        for (int p = start; p < start + len;) {
+            int l = Ringleser.u16(b, p);
+            int id = Ringleser.u16(b, p + 2);
+            if (id == 10) {
+                gefunden = true;
+                for (int i = p + 4; i + 1 < p + l && n < w.length; i += 2) {
+                    int x = (short) Ringleser.u16(b, i);
+                    if (x >= -180 && x <= 180) {
+                        w[n++] = x;
+                    }
+                }
+            } else if (id == 13 && darf13) {
+                ab[13] = p + 4;
+                laenge[13] = l - 4;
+                s.ausfahrt = text(b, 13);
+                s.gerichtet |= fuerUns ? 1 << 13 : 0;
+            }
+            p += l;
+        }
+        if (gefunden && darf10) {
+            s.gerichtet |= fuerUns ? 1 << 10 : 0;
+            s.andere = new int[n];
+            System.arraycopy(w, 0, s.andere, 0, n);
+        }
+    }
+
+    /** Aus zwei Entfernungen zum selben Manoever, auf der Uhr des Treibers. Grobe Zahlen brauchen Abstand. */
+    private void tempo(long jetzt) {
+        long t = quelle == null ? jetzt : quelle.treiberZeit;
+        long ms = t - tempoZeit;
+        if (meter < 0 || tempoMeter < 0 || meter > tempoMeter || ms < 0 || ms > 60000) {
+            tempoMeter = meter;
+            tempoZeit = t;
+            tempoGenau = false;
+            return;
+        }
+        if (tempoMeter > 1000 && meter <= 1000) {
+            /* Ab hier sind die Zahlen fein: neu ansetzen, sonst zaehlt der Rest der letzten groben Stufe nicht mit. */
+            tempoMeter = meter;
+            tempoZeit = t;
+            tempoGenau = false;
+            return;
+        }
+        int weg = tempoMeter - meter;
+        if (weg > 0 && !tempoGenau) {
+            tempoGenau = true;
+            tempoMeter = meter;
+            tempoZeit = t;
+            return;
+        }
+        /* Ueber 1 km koennen die Zahlen grob sein: laenger messen und Stillstand nicht fuer Langsamkeit halten. */
+        if (ms < 4000 || (meter > 1000 ? weg < 300 : weg < 60 && ms < 15000)) {
+            return;
+        }
+        long kmh = weg * 3600L / ms;
+        if (kmh <= 250) {
+            langsam = kmh < LANGSAM_AB_KMH || langsam && kmh < SCHNELL_AB_KMH;
+        }
+        tempoMeter = meter;
+        tempoZeit = t;
     }
 
     private Schritt finden(int nr) {
@@ -475,6 +631,15 @@ final class Route implements Ringleser.Empfaenger {
         o.winkel = s.winkel;
         o.linksverkehr = s.linksverkehr == 1;
         o.text = s.strasse.trim().length() != 0 ? s.strasse : s.anweisung;
+        o.andere = s.andere;
+        o.ausfahrt = s.ausfahrt;
+        o.spuren = spuren.jetzt(jetzt);
+        boolean nah = o.naehe >= 0 && o.naehe <= (langsam ? NAH_STADT : NAH_SCHNELL);
+        /* Spuren ohne Richtung nuetzen nichts: dann auch frueher den Pfeil. */
+        if (nah || spuren.aktiv()) {
+            pfeilIndex = o.index;
+        }
+        o.pfeil = o.naehe < 0 || pfeilIndex == o.index;
         return o;
     }
 

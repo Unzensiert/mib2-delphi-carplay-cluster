@@ -1,6 +1,6 @@
 #!/bin/sh
-# kombinav install: Treiberteil fuer CarPlay-Abbiegepfeile. HOHES RISIKO. Im Auto dauerhaft an seit 25.12.2026 (a80c4b9a),
-# bisher nur in einem einzigen Auto.
+# kombinav install: Treiberteil fuer CarPlay-Abbiegepfeile. HOHES RISIKO. Laeuft seit 26.12.2026 im Testauto
+# (aae77805, fragt zusaetzlich nach Spuren und Ausfahrten), der Vorgaenger a80c4b9a seit 25.12.2026.
 # Erst wenn der Titel-Mod im Auto laeuft. Aufruf als root: /bin/sh /<sd>/navi-mod/install-nativ.sh
 # Legt nur NEUE Dateien an: /extbin/apps/kombinav/ und /extbin/apps/bin/mm-ipod (Startskript).
 # Keine Werksdatei wird geaendert. Rueckbau: uninstall-nativ.sh
@@ -28,7 +28,10 @@ case "$1" in
     [ -f "$KN_DIR/probiert" ] || km_abbruch "Noch kein Probestart gelaufen. Erst: /bin/sh $KN_SRC/install-nativ.sh probe, iPhone anstecken, pruefen"
     # Der Probestart gilt nur fuer genau diese Bibliothek
     [ "$(cat "$KN_DIR/probiert" 2>/dev/null)" = "$KN_LIB_CK" ] && [ "$(km_ck "$KN_DIR/libkombinav.so")" = "$KN_LIB_CK" ] ||
-      km_abbruch "Der Probestart lief mit einer anderen Bibliothek. Erst erneut: /bin/sh $KN_SRC/install-nativ.sh probe" ;;
+      km_abbruch "Der Probestart lief mit einer anderen Bibliothek. Erst erneut: /bin/sh $KN_SRC/install-nativ.sh probe"
+    # Abgelehnt: dauerhaft an hiesse dauerhaft keine Pfeile. Steht nur bis zum Radio-Neustart im RAM.
+    [ -e "$KM_ROOT/dev/shmem/kombinav.abgelehnt" ] &&
+      km_abbruch "Das iPhone hat diese Fassung in diesem Radiostart ABGELEHNT. Nicht einschalten, zurueck zur alten: /bin/sh ${KN_SRC%/*}/navi-mod-alt/install-nativ.sh probe" ;;
   *) km_abbruch "Unbekannte Angabe '$1' (nichts, probe oder an)" ;;
 esac
 km_meldung "Pruefungen bestanden"

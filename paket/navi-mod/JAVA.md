@@ -1,6 +1,6 @@
 # Navi mod, Java part (`kombimod.navi`)
 
-**Runs permanently in the test car (as of 25.12.2026).** The native part (ring, driver) is not covered here, see `INTERFACE.md`.
+**Runs permanently in the test car (as of 26.12.2026, option 7).** The native part (ring, driver) is not covered here, see `INTERFACE.md`.
 
 Sources: `paket/titel-mod/src/kombimod/navi/`, shared bundle 57 with track titles and call. Own switch `navi`, **off by default**. Switch it on like the other modules: `install.sh navi` (one trial start), then `aktivieren.sh navi`. If the ring is missing, the module sends nothing.
 
@@ -43,11 +43,20 @@ The model is the title mod: no stock class is shadowed, **the HMI data pool is n
 - After a total of 60 s of display, `navi-zeigt-busy` and `navi-zeigt-fehl` disappear, and no new marker is created during this start. If the route is withdrawn normally before that, they disappear 5 s later; the next route then sets a new one.
 - If the marker is still there at the next start and is younger than 10 min, `navi-zeigt-fehl` counts up. The third time in a row, the watchdog switches `navi` off (`navi-aus-grund`). A single ignition-off during a route switches nothing off.
 
-**Clock jump:** In all three modules, `laeuft()` only believes a standstill the third time. The settling phase counts 30 passes of 2 s instead of using the system clock.
+**Clock jumps:** In all three modules, `laeuft()` only believes a standstill the third time. The settling phase counts 30 passes of 2 s instead of using the system clock. The navi module calculates with its own clock, which advances by at most 2 s per tick.
+
+**Wrong system clock (in the test car on 26.12.2026):** After a restart with the power button, the clock showed 1 February 2015 and had still not been set 10 minutes later. After starts with the ignition it was correct. Consequences according to the code:
+- Trial start and settling phase do not depend on the clock. Confirmed in the car: all three modules reached `probe-ok` with the clock of 2015.
+- The start markers `-busy` and `-zeigt-busy` contain the system time. A marker that was left behind counts as a failed start in a row if it is younger than 10 minutes or lies in the future. If the clock shows 2015 at every start, every marker that was left behind counts, no matter how old. This is stricter than intended, not weaker.
+- For navi this means: every switch-off during the first 60 seconds of a display counts, even with days in between. The counter `navi-zeigt-fehl` only goes back once a display has run for 60 seconds or ended regularly. After the third time navi stays off until `install.sh navi` runs again. Reproduced on a PC, it has not happened in the car.
+- One gap: marker written with the clock of 2015, next start with the correct clock. The marker then looks 11 years old, does not count, and resets the counter. If the clock changes once in the middle of a series of crashes, the watchdog switches off up to three starts later. If it changed at every start, it would never switch off. Whether restarts after a crash begin with a wrong clock is not known. A restart of the user interface alone before the settling phase is detected independently of this, by the marker in RAM.
+- According to the stock library, the Java time is fixed once when the user interface starts and then follows the time since power-on. Setting the clock later therefore does not reach the running mod (read from the code, not measured in the car).
+- The arrival time in the cluster comes from the vehicle clock, not from this clock.
+- Scripts and driver part do not use the system clock.
 
 **Log:** The status line also gives the stock value 3010002 (CarPlay navigation) as „an“ (on) or „aus“ (off), again at every change. It is only read and influences nothing. It is read only while a route is pending.
 
-## What is shown
+## What is shown (options 1 to 6; for option 7 see below)
 
 - Arrow from 1000 m before the maneuver (about 28 s at 130 km/h), before that "follow the road". If the distance is missing after a step change, the initial distance of the step counts for up to 5 s; if that is unknown too, the arrow comes immediately. In addition: distance, next street (otherwise the instruction), distance to destination, remaining time or arrival time according to the setting of the stock system.
 - Directions only 0 / 64 / 192, everything else is rounded to these. Slight, normal and sharp right therefore look the same. A roundabout exit at 45° points to the side. "Back" (128) becomes the U-turn symbol, also from the 4th roundabout exit on without an angle (for roundabouts with five or more arms this is only an approximation).
@@ -64,7 +73,7 @@ Removed are characters outside the BMP and the specified symbol ranges, plus U+2
 
 ## New on 25.12.2026: options, test images, log
 
-- `Option`: six sending variants (table in `INSTALL.md`). Read every 2 s from `/dev/shmem/kombimod-navi-option` (until the restart), otherwise `/extbin/apps/kombimod/navi-option`. If both are missing or contain nonsense: 1. On a change, everything first goes back to stock, then the new variant begins.
+- `Option`: six sending variants (seven since 26.12.2026) (table in `INSTALL.md`). Read every 2 s from `/dev/shmem/kombimod-navi-option` (until the restart), otherwise `/extbin/apps/kombimod/navi-option`. If both are missing or contain nonsense: 1. On a change, everything first goes back to stock, then the new variant begins.
 - Test images: file `/dev/shmem/kombimod-navi-test`, empty = all in turn, 1 to 6 = one image. At most 6 minutes. A real route and the stock navigation take priority.
 - `Bericht`: `/dev/shmem/kombimod-navi.log` (at most 48 KiB per head unit start) and `.stand`, always on. Only states, numbers, metres and counters, no names. „T…“ is the time of reception in the driver in ms: this shows whether messages arrive late.
 - State 6 or 1 without a usable step: "follow the road" instead of nothing or "no information" respectively.
@@ -79,6 +88,32 @@ Removed are characters outside the BMP and the specified symbol ranges, plus U+2
 5. If the cluster itself switches route guidance off (RG_ActDeact, function 34), this has no effect on the CarPlay display.
 6. How smooth the change looks: during a recalculation (state 3, 4, 5), „Navigation auf mobilem Gerät aktiv“ (navigation active on mobile device) can appear briefly. The same applies in state 6 if the distance is still missing after a step change. Both are deliberately left this way.
 
+## New on 26.12.2026: option 7
+
+The basis is the test show in the car: the mono cluster draws element 13 in 45-degree steps (empty at 16, 128 and 240), the roundabout (21) in 22.5-degree steps, side streets for 13 and 21, fork (19), lanes via function 24, and the bar. It ignores a second maneuver.
+
+- `Anzeige.von(stand, 7)`: fine directions from the angle, fork for "keep left/right", exit as 13/32 or 13/224 with a side street straight on, side streets from field 10 of 0x5202, roundabout with the exit angle from field 11.
+- Roundabout with angle 0: Apple also reports a real straight on with angle 0. It is only believed if field 10 names other streets and none of them is closer than 10 degrees to 0.
+- Exit number (field 13) as „Ausf. 12 “ (short for „Ausfahrt“, exit) before the street name, at most 6 characters from the first digit on.
+- Arrow by speed: the speed results from the decreasing distance on the driver clock. Below 60 km/h the arrow comes from 300 m, otherwise from 1000 m. An arrow that has been shown once stays (`pfeilIndex`). Without a measurement, "fast" applies.
+- Below 300 m, function 18 sends the bar and declares the number invalid, above that the other way round.
+- `Spuren`: hints from 0x5204 stored by number (at most 64). Only the hint from status field 16 is shown, and only if field 18 = 1. After a change to another maneuver, only again once a status with field 16 or 18 has come. More than six lanes: lanes that are not recommended are left out; if a recommended one would be left out, none at all. A recalculation keeps the hints. End of route, new connection and gap delete them.
+- `SpurKontext` and `Ausgabe.spurenAn/spurenAus`: the lanes go via the stock function 24. Three errors there switch off only the lanes until the head unit starts again („Spuren abgeschaltet“ (lanes switched off) in the log).
+- `Mitschrift`: status fields 2 and 14 to 20 and maneuver field 12 are in the log as numbers, no names except that of the app.
+- `Schau`: the test show (`navi-option.sh schau`).
+
+**In the car (26.12.2026):** see `INSTALL.md`, section Status. Roundabouts, lanes, exits, fine directions and side streets have not been driven with a real route yet.
+
+**Known remaining issues**
+- If the app often reports a recalculation (states 6, 5, 6, 1; 8 times in 6 minutes on the test drive), "follow the road" is shown for 0.5 to 1 second each time. If a read pass ends exactly in state 5, the display is withdrawn completely for that moment.
+- After the start of a route and after a recalculation the measured speed is forgotten. The arrow then comes immediately up to 1000 m.
+- If the app issues a new number for the same turn, an arrow that was already shown above 300 m can disappear again until 300 m are reached. Reproduced on a PC, not seen in the car.
+- If a new distance first arrives on the old maneuver number, the old arrow can be shown with the new distance for half a second. Reproduced on a PC, not seen in the car.
+- Below 10 m the mod sends neither number nor bar.
+- Status field 2 (maneuver phase, 1, 2, 3 on the test drive) is not evaluated. It would be a possible trigger for the arrow, but drives on a motorway and with Apple Maps are still missing for that.
+- If status field 16 comes shortly before the maneuver change in a message of its own, the lanes are missing for the new maneuver.
+- Roundabout directions 80, 112, 144 and 176 have not been seen in the cluster.
+
 ## Tests (PC, HotSpot JDK 8 with `-Xverify:all`)
 
 Call: `bash work/test-navi.sh`, log `work/test-navi-ergebnis.txt`. Scripts: `bash work/trocken-navi.sh`.
@@ -89,12 +124,12 @@ Call: `bash work/test-navi.sh`, log `work/test-navi-ergebnis.txt`. Scripts: `bas
 | `titel.EinbauTest` | `OK (11 tests)` |
 | `WaechterTest` | `OK (15 tests)` |
 | `AnrufTest` | `OK (13 tests)` |
-| `navi.RouteTest`, including fuzzing of the decoder with 60,000 and the ring reader with 25,000 inputs | `OK (33 tests)` |
-| `navi.NaviEinbauTest` | `OK (30 tests)` |
-| Dry run bash | 82 OK, update script 35 OK, `Fehler: 0` (errors: 0) |
-| Dry run mksh | 82 OK, update script 35 OK, `Fehler: 0` (errors: 0) |
+| `navi.RouteTest`, including fuzzing of the decoder with 60,000 and the ring reader with 25,000 inputs | `OK (39 tests)` |
+| `navi.NaviEinbauTest` | `OK (34 tests)` |
+| Dry run bash | 82 OK, update script 37 OK, `Fehler: 0` (errors: 0) |
+| Dry run mksh | 82 OK, update script 37 OK, `Fehler: 0` (errors: 0) |
 
-As of 25.12.2026 with 32 classes. mksh is closely related to the pdksh of the head unit, but it is not the same shell. Run the tests one after another: on a busy PC the worker thread does not get its turn for seconds.
+As of 26.12.2026 with 39 classes. mksh is closely related to the pdksh of the head unit, but it is not the same shell. Run the tests one after another: on a busy PC the worker thread does not get its turn for seconds.
 
 Cross-check (`work/mutation-navi.py`, log `work/mutation-navi.txt`): nine places were broken one at a time (priority twice, roll-back twice, send throttle, roll-back in `stop()`, replacing after `stop()`, crash marker not written, marker not deleted after 60 s). `NaviEinbauTest` detects it every time.
 

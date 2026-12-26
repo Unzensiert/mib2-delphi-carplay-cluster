@@ -90,7 +90,7 @@ if [ -e "$KM_CLS" ]; then
   while read -r km_crc km_len km_pfad; do
     [ -n "$km_pfad" ] || continue
     [ "$(km_ck "$KM_CLS/$km_pfad")" = "$km_crc $km_len" ] ||
-      km_abbruch "Eine andere kombimod-Version ist installiert ($km_pfad). Vom Paket navi-mod-neu-2 aus: /bin/sh $KM_SRC/aktualisieren.sh. Sonst erst /bin/sh $KM_SRC/uninstall.sh, Neustart, dann install.sh."
+      km_abbruch "Eine andere kombimod-Version ist installiert ($km_pfad). Vom vorigen veroeffentlichten Stand aus: /bin/sh $KM_SRC/aktualisieren.sh. Sonst erst /bin/sh $KM_SRC/uninstall.sh, Neustart, dann install.sh."
     KM_DA=$((KM_DA + 1))
   done <<KMEOF
 $KM_LISTE
@@ -191,7 +191,7 @@ for km_f in an probe-ok busy fehlstarts aus-grund zeigt-busy zeigt-fehl; do
 done
 # Ohne eigene Wahl die im Auto bestaetigte Option 4; eine schon getroffene Wahl bleibt
 if [ "$KM_MODUL" = navi ] && [ ! -f "$KM_DATA/navi-option" ]; then
-  echo 4 > "$KM_DATA/navi-option" && [ "$(cat "$KM_DATA/navi-option")" = 4 ] || km_abbruch "navi-option nicht schreibbar"
+  echo 7 > "$KM_DATA/navi-option" && [ "$(cat "$KM_DATA/navi-option")" = 7 ] || km_abbruch "navi-option nicht schreibbar"
 fi
 echo probe > "$KM_DATA/$KM_MODUL-probe" && [ -f "$KM_DATA/$KM_MODUL-probe" ] ||
   km_abbruch "Probestart-Datei nicht schreibbar"

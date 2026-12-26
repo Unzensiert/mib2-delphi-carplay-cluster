@@ -28,7 +28,7 @@ File size 4096 + slots × 2048 bytes.
 | 0 | u32 | seq |
 | 4 | u32 | generation |
 | 8 | u32 | time in ms (monotonic, lower 32 bits) |
-| 12 | u16 | msgid: 0x5201, 0x5202 (or 0x5204) |
+| 12 | u16 | msgid: 0x5201, 0x5202, 0x5204 (lanes, registered from driver part aae77805 on) |
 | 14 | u16 | len: length of the payload (0..2016) |
 | 16 | len bytes | Payload: iAP2 parameters from the first TLV on, without the 6 bytes of message header. TLV = u16 length (incl. 4), u16 ID, data |
 | 2040 | u32 | CRC-32 (zlib) over offset 0 .. 16+len |

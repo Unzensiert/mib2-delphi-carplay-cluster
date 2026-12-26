@@ -1,7 +1,9 @@
 #!/bin/sh
-# kombimod: vom Paket navi-mod-neu-2 (32 Klassen) auf navi-mod-neu-3. Tauscht NUR geaenderte Klassen in kombimod/navi.
+# kombimod: vom zuletzt veroeffentlichten Stand (25.12.2026, 32 Klassen) auf den Stand mit Option 7 (feine Pfeile, Spuren).
+# Tauscht NUR geaenderte und neue Klassen in kombimod/navi.
 # Aufruf als root per Telnet, iPhone abgesteckt: /bin/sh /<sd>/titel-mod/aktualisieren.sh
-# Am 25.12.2026 fehlerfrei am Radio gelaufen.
+# Im Testauto lief dieses Skript am 26.12.2026 fehlerfrei, dort von einem Zwischenstand mit 38 Klassen aus.
+# Der Weg vom veroeffentlichten Stand mit 32 Klassen ist nur am PC geprueft.
 #
 # Titel, Anrufe, bundles.properties, runHMI.sh und der Treiberteil werden nicht angefasst. Vorher wird alles geprueft:
 # Jede installierte Klasse muss genau der alte oder der neue Stand sein, die gemeinsamen muessen in beiden gleich sein.
@@ -9,7 +11,7 @@
 KM_SRC=${0%/*}
 [ "$KM_SRC" = "$0" ] && KM_SRC=.
 . "$KM_SRC/gemeinsam.sh" || { echo "kombimod: gemeinsam.sh fehlt"; exit 1; }
-KM_ALT_CK="65407127 1344"
+KM_ALT_CK="95a4155f 1344"
 KM_ALT_ANZAHL=32
 km_werkzeuge
 km_sperre
@@ -130,6 +132,7 @@ KMEOF
 $KM_LISTE
 KMEOF
   if [ -z "$km_schlecht" ] && [ "$KM_N" = "$KM_ALT_ANZAHL" ]; then
+    rm -f "$KM_ROOT/dev/shmem/kombimod-neustart" "$KM_DATA/navi-update-offen"
     km_meldung "Alter Stand vollstaendig wiederhergestellt. navi ist aus, Titel und Anrufe unveraendert."
   else
     km_meldung "Nicht zurueckgestellt:$km_schlecht. navi ist aus und laedt sie nicht, Titel und Anrufe unveraendert. Skript erneut starten."
@@ -141,6 +144,10 @@ KMEOF
 km_navi_aus
 sync
 if [ "$KM_TAUSCH" -gt 0 ]; then
+  # Marke im RAM bis zum Neustart: So lange laeuft noch das alte Modul (navi-option.sh fragt danach).
+  [ -d "$KM_ROOT/dev/shmem" ] && : > "$KM_ROOT/dev/shmem/kombimod-neustart"
+  # Bricht der Lauf danach ab, weiss der naechste, dass die Option noch umzustellen ist
+  : > "$KM_DATA/navi-update-offen" || km_abbruch "$KM_DATA nicht beschreibbar (navi ist aus)"
   mkdir -p "$KM_W" || km_abbruch "$KM_W nicht anlegbar"
   # Sicherung der alten Klassen (nur was noch alt ist; eine fruehere gute Sicherung bleibt)
   while read -r km_crc km_len km_pfad; do
@@ -181,10 +188,20 @@ KMEOF
 km_meldung "Klassen aktualisiert. Titel und Anrufe wurden nicht angefasst."
 
 # --- 3. Option und Probestart -------------------------------------------------------------------
-[ -f "$KM_DATA/navi-option" ] || echo wechsel > "$KM_DATA/navi-option" || km_abbruch "navi-option nicht schreibbar (navi ist aus)"
+# Nur beim eigentlichen Update auf die neue Anzeige umstellen; eine andere eigene Wahl und ein spaeteres Zurueckschalten bleiben
+km_o=
+if [ -f "$KM_DATA/navi-option" ]; then
+  km_o=$(cat "$KM_DATA/navi-option") || km_abbruch "navi-option nicht lesbar (navi ist aus, die neuen Klassen sind vollstaendig). Noch einmal starten."
+fi
+if [ -z "$km_o" ] || { [ "$km_o" = 4 ] && [ -e "$KM_DATA/navi-update-offen" ]; }; then
+  echo 7 > "$KM_DATA/navi-option" && [ "$(cat "$KM_DATA/navi-option")" = 7 ] || km_abbruch "navi-option nicht schreibbar (navi ist aus)"
+fi
+rm -f "$KM_DATA/navi-update-offen"
+[ -e "$KM_DATA/navi-update-offen" ] && km_abbruch "Marke navi-update-offen nicht loeschbar (navi ist aus). Noch einmal starten."
 echo probe > "$KM_DATA/navi-probe" && [ "$(cat "$KM_DATA/navi-probe")" = probe ] ||
   { rm -f "$KM_DATA/navi-probe"; km_abbruch "Probestart nicht schreibbar (navi ist aus, die neuen Klassen sind vollstaendig)"; }
 sync
 km_meldung "FERTIG. Jetzt das Radio neu starten, BEVOR das iPhone angesteckt wird. Dann laeuft ein Probestart von 'navi'."
+km_meldung "Laeuft er gut (2 Minuten), dauerhaft einschalten: /bin/sh $KM_SRC/aktivieren.sh navi. Sonst ist navi nach dem uebernaechsten Start aus."
 km_meldung "Option: $(cat "$KM_DATA/navi-option") (aendern mit /bin/sh $KM_SRC/navi-option.sh)"
 km_ende

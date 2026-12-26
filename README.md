@@ -13,13 +13,13 @@
 |---|---|---|---|
 | `titel` | Track title, artist and album instead of the fixed text "Apple CarPlay" | Java only | medium |
 | `anruf` | Call state and caller during CarPlay | Java only | medium |
-| `navi` | Turn arrow, distance and street name of the CarPlay route | Java + a preload library in the iPhone driver process | **high** |
+| `navi` | Turn arrow, distance or bar, street name and, if the app sends them, lanes and side roads of the CarPlay route | Java + a preload library in the iPhone driver process | **high** |
 
 As far as we could find, existing projects cover TechniSat/Preh units or Delphi **08xx** (STD2 Plus). This one targets the older Delphi **02xx** navigation unit.
 
 [![Sample drive in the simulator](https://raw.githubusercontent.com/Unzensiert/vw-cluster-nav-symbols/main/demo.gif)](https://unzensiert.github.io/vw-cluster-nav-symbols/)
 
-**[Try the cluster simulator](https://unzensiert.github.io/vw-cluster-nav-symbols/)** ([source](https://github.com/Unzensiert/vw-cluster-nav-symbols)): every symbol this cluster can draw, taken from a real one. The mod itself does not use all of them yet.
+**[Try the cluster simulator](https://unzensiert.github.io/vw-cluster-nav-symbols/)** ([source](https://github.com/Unzensiert/vw-cluster-nav-symbols)): every symbol this cluster can draw, taken from a real one. Display option 7 of the mod uses most of them.
 
 ⭐ **If this saved you some work, a star helps others find it.** The projects it builds on deserve one too, see [Shout-outs](#shout-outs).
 
@@ -36,20 +36,32 @@ The scripts compare checksums and refuse to install on anything else. **Do not r
 
 **Please note:** This is a hobby project. I don't sell anything, I don't code or install this for anyone, and I can't check whether your car is compatible. Compare your version with the table above: if it is not exactly the same, this will not work for you.
 
-## Status (25 December 2026)
+## Status (26 December 2026)
+
+What changed: [CHANGELOG.md](CHANGELOG.md).
 
 **Confirmed in the car**
 
 - All three modules start on their own after a restart.
 - Titles, pause and source changes; incoming and outgoing calls.
-- Arrows with Apple Maps and Google Maps. Left, right, straight on, roundabout, U-turn and destination are drawn correctly.
+- Arrows with Apple Maps and Google Maps, using the old display (option 4). Left, right, straight on, roundabout, U-turn and destination are drawn correctly.
+- The new display (option 7) on one city drive of about 7 minutes with a third-party navigation app: left, right, U-turn and destination were correct, with the distance as a number above 300 m and as a bar below.
+- The new driver part: the phone accepts the extended registration on the first attempt. CarPlay worked normally.
+- While parked, the cluster draws all the new symbols (slight and sharp arrows, roundabout exits, side roads, fork, exit, lanes): see [CLUSTER-PICTURES.md](CLUSTER-PICTURES.md).
 - Telnet works as root without a password on this 02xx unit once a USB LAN adapter is plugged in.
 
-**Still open**
+**Not checked in the car yet**
 
+- **Option 7 with a real route through a roundabout, with lanes, motorway exits, exit numbers, slight or sharp turns and side roads.** The conversion from CarPlay data has only been tested on a PC. The test drive had none of these.
+- Apple Maps and Google Maps with option 7.
 - Long-term behaviour. It has only been running for a short time, in one car.
 - `uninstall.sh` has never been run on a real unit, only against copies of the original files.
 - The published source leaves out one small roundabout rule that is in the test car (licence reasons, see [BUILDING.md](BUILDING.md)). This variant has only been tested on a PC.
+
+**Known quirks**
+
+- With an app that recalculates the route often, the cluster shows "follow the road" for up to a second each time. Right after a recalculation the arrow appears early, also above 300 m.
+- Below 10 m only the arrow is shown, without number and bar.
 - The iPhone sometimes reports a new distance only every few seconds (once after 15 s), so the number can jump.
 - Rarely, the caller's name stayed in the cluster after a call. Teams calls are untested.
 
@@ -68,7 +80,7 @@ One-shot trial start for every module, crash counters, an SD card kill switch (`
 ## Tests on a PC
 
 - 28 tests run the native part in a small ARM interpreter **together with the original driver code**, including rejection by the phone, overflow, random messages and the 2-second bug.
-- 111 tests run the Java part against the original HMI classes, including fuzzing.
+- 121 tests run the Java part against the original HMI classes, including fuzzing.
 - The install, update and uninstall scripts run against copies of the original files in bash and mksh.
 
 You need your own firmware files to run them. A few comparison tests are skipped here because they need older builds of our own library.
@@ -77,6 +89,7 @@ You need your own firmware files to run them. A few comparison tests are skipped
 
 | Path | |
 |---|---|
+| [`CHANGELOG.md`](CHANGELOG.md) | what changed, and what has been checked in the car |
 | [`CLUSTER-PICTURES.md`](CLUSTER-PICTURES.md) | **photos of 81 test pictures**: which arrows, lanes and bars this cluster draws |
 | [`FINDINGS.md`](FINDINGS.md) | **what we found out**: CarPlay data fields, cluster protocol, arrow codes, driver traps |
 | `paket/INSTALL.md` | complete installation from the stock state |

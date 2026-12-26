@@ -35,8 +35,8 @@ KM_ZEILE3="Bundle.Activator.57 = kombimod.Activator"
 # Pruefsumme der geaenderten bundles.properties (am PC aus der Werksdatei mit demselben Verfahren berechnet)
 KM_BP_NEU_CK="ea0a28f9 8808"
 # pruefsummen.txt selbst (Pruefsumme, Anzahl Klassen), von bauen.py eingetragen (Codex R3-1)
-KM_LISTE_CK="95a4155f 1344"
-KM_ANZAHL="32"
+KM_LISTE_CK="7d64b346 1661"
+KM_ANZAHL="39"
 
 km_meldung() { echo "kombimod: $*"; }
 km_abbruch() {

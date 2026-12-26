@@ -13,6 +13,7 @@ import java.io.FileOutputStream;
 final class Bericht {
     static final int LOG_MAX = 49152;
     static final int PUFFER_MAX = 8192;
+    static final String VOLL = "Protokoll voll, erst nach einem Radio-Neustart geht es weiter\n";
     static final long STAND_ABSTAND_MS = 2000;
 
     private final String log;
@@ -25,6 +26,7 @@ final class Bericht {
     private long naechsterStand;
     private int geschrieben = -1;
     private boolean geaendert;
+    private boolean voll;
 
     private int status;
     private int manoever;
@@ -39,6 +41,8 @@ final class Bericht {
     private int zeilenStatus;
     private String werk39 = "?";
     private int staus;
+    private int zusaetze;
+    private String letzterZusatz = "";
     private boolean stau;
     private long[] treiber = new long[4];
 
@@ -60,7 +64,6 @@ final class Bericht {
         beginn = uhr;
         status = 0;
         manoever = 0;
-        andere = 0;
         ersteNachricht = -1;
         letzteNachricht = -1;
         groessteLuecke = 0;
@@ -69,6 +72,7 @@ final class Bericht {
         letzterIndex = -1;
         zeilenStatus = 0;
         staus = 0;
+        letzterZusatz = "";
         stau = false;
     }
 
@@ -127,11 +131,24 @@ final class Bericht {
         }
     }
 
-    synchronized void unbekannt(int id) {
+    /** Nachrichten, die noch nicht ausgewertet werden (0x5204 Spuren); text ohne Namen, darf leer sein. */
+    synchronized void andere(int id, String text) {
         angekommen();
-        if (andere++ < 5) {
-            zeile("Nachricht " + Integer.toHexString(id));
+        if (andere++ < 60) {
+            zeile("Nachricht " + Integer.toHexString(id) + text);
         }
+    }
+
+    /** Felder, die Route noch nicht auswertet: im Status nur bei Aenderung, begrenzt je Radiostart. */
+    synchronized void zusatz(boolean istStatus, String text) {
+        if (text.length() == 0 || istStatus && text.equals(letzterZusatz) || zusaetze >= 200) {
+            return;
+        }
+        if (istStatus) {
+            letzterZusatz = text;
+        }
+        zusaetze++;
+        zeile((istStatus ? "  Status +" : "  Manoever +") + text);
     }
 
     /** Wert, der ans Kombi geht (nach dem Ersetzen); nur Aenderungen werden zur Zeile. */
@@ -225,11 +242,16 @@ final class Bericht {
                 File f = new File(log);
                 geschrieben = f.exists() ? (int) Math.min(f.length(), LOG_MAX) : 0;
             }
-            if (neu != null && geschrieben + neu.length() <= LOG_MAX) {
+            if (neu != null && !voll) {
+                if (geschrieben + neu.length() > LOG_MAX - VOLL.length()) {
+                    /* Ab hier passt nichts mehr: einmal sagen statt still zu enden. */
+                    voll = true;
+                    neu = geschrieben + VOLL.length() <= LOG_MAX ? VOLL : "";
+                }
                 datei(log, neu, true);
                 geschrieben += neu.length();
             }
-            datei(stand, s, false);
+            datei(stand, voll ? VOLL + s : s, false);
         } catch (Throwable t) {
             /* Protokoll darf nie stoeren. */
         }

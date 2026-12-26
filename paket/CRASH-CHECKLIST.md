@@ -35,4 +35,6 @@ Status: **ruled out** = proven to be impossible; **mitigated** = a residual risk
 | 25 | Alias/keyword conflicts in the QNX shell (e.g. `stop`) | **mitigated** | all our own functions and variables have the prefix `km_`. Syntax check `sh -n` and complete dry run with bash, dash **and mksh** (successor of pdksh). Glob characters in the gzip output (`??? ??`) made harmless with `set -f`. | same as title | same as title |
 | 26 | Firmware update/other version later, uninstall destroys the new file | **ruled out** | uninstall aborts on an unknown checksum, only `erzwingen` (force) overwrites (dry run 5b) | mitigated: CRC check in the library, no effect with a different driver | same as title |
 
+System clock: After a restart by the power button, it showed 2015 in the test car. This makes the counters stricter, not weaker, see `paket/navi-mod/JAVA.md`, section "Clock jumps".
+
 Navigation mod: in use in the car since 25 December 2026, see `paket/navi-mod/INSTALL.md`. Call mod: in the same package as the title mod (`kombimod.anruf`), see `paket/anruf-mod/INSTALL.md`.

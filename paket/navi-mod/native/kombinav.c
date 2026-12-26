@@ -8,7 +8,7 @@
  *  1. Konstruktor: prueft Datei und Speicherbild des Treibers byte-genau. Passt etwas nicht: nichts tun.
  *  2. Traegt Zeile 0x52 in iap2_ctrl_msg_table ein, damit der Treiber die Nachrichten als bekannt
  *     behandelt und den Empfangspuffer selbst zurueckgibt.
- *  3. Haengt an die Identifikation die Komponente 30 und vier Nachrichten-IDs an, aber nur solange
+ *  3. Haengt an die Identifikation die Komponente 30 und fuenf Nachrichten-IDs an, aber nur solange
  *     das iPhone noch nichts abgelehnt hat. Danach meldet sich der Treiber wie ab Werk an.
  *  4. Beobachtet den Aufruf ipod_log("Not a reply") in link_handle_reply. Nur kopieren, nie auswerten.
  *  5. Eigener Thread: schreibt nach /dev/shmem/kombinav.ring und sendet 0x5200 mit der Treiberfunktion
@@ -200,7 +200,11 @@ static void pakete_text(u32 a, u32 b, u32 c)
  * Rueckgabe: 0 gesendet und vom iPhone quittiert, sonst Fehler. */
 static int start_senden(u32 versuche)
 {
-    static const u8 start[12] = { 0x40, 0x40, 0, 12, 0x52, 0x00, 0, 6, 0, 0, 0, 16 };
+    /* Zwei von drei Versuchen bitten zusaetzlich um App-Name (1), "App fuehrt" (2) und Ausfahrtangaben (3), alle ohne
+     * Inhalt. Jeder dritte ist die einfache Fassung, die im Auto bewaehrt ist. Nicht dauerhaft wechseln:
+     * Ohne laufende Route kommen auch auf eine gute Anfrage keine Daten. */
+    static const u8 start[24] = { 0x40, 0x40, 0, 24, 0x52, 0x00, 0, 6, 0, 0, 0, 16, 0, 4, 0, 1, 0, 4, 0, 2, 0, 4, 0, 3 };
+    static const u8 einfach[12] = { 0x40, 0x40, 0, 12, 0x52, 0x00, 0, 6, 0, 0, 0, 16 };
     u8 *g = LIES(geraet_jetzt);
     int rc;
     /* +0x5c: Bit 0 = iPhone hat das Radio bestaetigt (0xaa05), Bit 1 = Anmeldung angenommen (0x1d02).
@@ -208,7 +212,7 @@ static int start_senden(u32 versuche)
     if (!g || (rd32(g + 0x5c) & 3) != 3) { start_text(S_NICHT_BEREIT, 0, versuche); return -1; }
     start_text(S_LAEUFT, 0, versuche);          /* bleibt das stehen, haengt der Aufruf */
     errno = 0;
-    rc = roh_senden(g, start, sizeof start);
+    rc = versuche != (versuche * 43 >> 7) * 3 /* ohne Division, bis 127 */ ? roh_senden(g, start, sizeof start) : roh_senden(g, einfach, sizeof einfach);
     /* 12 kein Paket, 22 zu lang, 260 keine Quittung. Negativ: USB- oder Sperrfehler; errno ist dann nur ein Hinweis,
      * weil der Treiber zwischen Fehler und Rueckkehr noch protokolliert. */
     if (rc) start_text(rc > 0 ? S_FEHLER : S_USB, rc > 0 ? (u32)rc : (u32)errno, versuche);
@@ -419,7 +423,7 @@ static int empfang(void *geraet)
 static u32 komponente30(u8 *o)
 {
     static const char name[19] = "Instrument Cluster";
-    static const u16 feld[9] = { 16, 0, 255, 255, 255, 255, 32, 255, 32 };
+    static const u16 feld[9] = { 16, 0, 255, 255, 255, 255, 32, 255, 8 };
     u32 at = 0;
     for (u32 id = 0; id < 9; ++id) {
         u32 n = id == 1 ? sizeof name : 2;
@@ -439,7 +443,7 @@ static int ergaenzen(void *geraet, u8 *paket)
     u8 *n = (u8 *)rd32(paket + 0x24);
     u32 benutzt = *(volatile u16 *)(paket + 0x28), kap = rd32(paket + 0x20), ges = rd32(paket + 0x1c);
     if (!n || n != (u8 *)rd32(paket + 0x18) + 9 || kap > 65535 || ges > kap ||
-        benutzt + 9 + 6 + 1 + 4 + nb + 8 + 20 > kap || ges + 4 + nb + 8 + 20 > kap) return -1;
+        benutzt + 9 + 6 + 1 + 4 + nb + 10 + 20 > kap || ges + 4 + nb + 10 + 20 > kap) return -1;
     for (at = 0; at < benutzt; ) {
         if (benutzt - at < 4) return -1;
         u32 g = be16(n + 6 + at), id = be16(n + 8 + at);
@@ -460,15 +464,17 @@ static int ergaenzen(void *geraet, u8 *paket)
     u32 erst = ort[0] > ort[1] ? 0 : 1;
     for (u32 i = 0; i < 2; ++i) {
         u32 k = i ? 1 - erst : erst, ende = ort[k] + gr[k];
+        u32 neu = k ? 6 : 4;                    /* Empfang: Status, Manoever, Spuren; Senden: Start, Stopp */
         u8 *p = n + 6;
-        memmove(p + ende + 4, p + ende, benutzt - ende);
+        memmove(p + ende + neu, p + ende, benutzt - ende);
         wr16(p + ende, k ? 0x5201 : 0x5200);
         wr16(p + ende + 2, k ? 0x5202 : 0x5203);
-        wr16(p + ort[k], gr[k] + 4);
-        benutzt += 4;
+        if (k) wr16(p + ende + 4, 0x5204);
+        wr16(p + ort[k], gr[k] + neu);
+        benutzt += neu;
     }
     *(volatile u16 *)(paket + 0x28) = (u16)benutzt;
-    *(volatile u32 *)(paket + 0x1c) = ges + nb + 4 + 8;
+    *(volatile u32 *)(paket + 0x1c) = ges + nb + 4 + 10;
     return 0;
 }
 

@@ -198,6 +198,7 @@ def pruefe(m, nachricht):
 
 ST = '/dev/shmem/kombinav.start'
 T = []
+VOLL = bytes.fromhex('404000185200000600000010000400010004000200040003'); EINFACH = bytes.fromhex('4040000c5200000600000010')   # Start: mit App-Name/Ausfahrten, bewaehrte Fassung
 def test(f): T.append(f); return f
 class Uebersprungen(Exception): pass
 def braucht(*pfade):   # aeltere Fassungen der eigenen Bibliothek liegen nicht im oeffentlichen Repository
@@ -212,7 +213,7 @@ def anmeldung_ergaenzt_nur_drei_dinge():
         for i, v in A:
             u = [x for j, x in B if j == i]
             if i == 6: assert v+bytes.fromhex('52005203') in u
-            elif i == 7: assert v+bytes.fromhex('52015202') in u
+            elif i == 7: assert v+bytes.fromhex('520152025204') in u
             else: assert v in u
         g = dict(tlv(dict(B)[30])); assert g[0] == b'\0\x10' and g[1] == b'Instrument Cluster\0' and len(g) == 9
         print('   Merkmale %08x: Werk %d Byte, mit Mod %d Byte, Parameter %s' % (mk, len(a.gesendet[0]), len(b.gesendet[0]), sorted({i for i, _ in B})))
@@ -232,7 +233,7 @@ def ablauf_annahme_start_und_daten():
     w.s.hook[BT+0x5d74] = lambda: w.ret(0)
     assert w.empfange(msg(0x1d02)) <= 0; w.arbeite(15); assert not w.raw
     w.arbeite(20); assert len(w.raw) == 1; k, _ = w.ring(); assert k['zustand'] == 3
-    b = w.raw[0][1]; assert b == bytes.fromhex('4040000c5200000600000010'), b.hex(); assert w.dateien[ST] == b'4   0  1\n' and not w.geoeffnet and not w.ipod_fehler
+    b = w.raw[0][1]; assert b == VOLL, b.hex(); assert w.dateien[ST] == b'4   0  1\n' and not w.geoeffnet and not w.ipod_fehler
     n = [bytes([i])*(i*37 % 900) for i in range(20)]
     for i, x in enumerate(n): assert w.empfange(msg(0x5201+i % 2, x)) <= 0
     w.arbeite(12); k, o = w.ring(); assert k['zustand'] == 4 and k['seq'] == 20 and [x[2] for x in o] == n and k['verworfen'] == 0
@@ -293,8 +294,8 @@ def start_durch_die_ganze_sendekette():
         w.arbeite(35); assert not sperren and s.r32(l+0x34) == 0 and s.r32(l+0x30) == 0 and w.zurueck == 1, 'Paket nicht zurueckgegeben'
         assert len(draht) == (1 if quittung else 3), len(draht)
         for d in draht:
-            assert d[:2] == b'\xff\x5a' and struct.unpack('>H', d[2:4])[0] == len(d) == 22 and d[4] == 0x40 and d[7] == 1 and sum(d[:9]) & 255 == 0 and sum(d[9:]) & 255 == 0
-            assert d[9:21] == bytes.fromhex('4040000c5200000600000010')
+            assert d[:2] == b'\xff\x5a' and struct.unpack('>H', d[2:4])[0] == len(d) == 34 and d[4] == 0x40 and d[7] == 1 and sum(d[:9]) & 255 == 0 and sum(d[9:]) & 255 == 0
+            assert d[9:33] == VOLL
         assert w.dateien[ST] == (b'4   0  1\n' if quittung else b'3 260  1\n') and w.ring()[0]['zustand'] == (3 if quittung else 2)
 @test
 def ablehnung_fuehrt_zur_werksanmeldung():
@@ -367,7 +368,7 @@ def zustand_als_text():
     w.empfange(msg(0x5201, b'a')); w.arbeite(12); assert w.dateien[Z] == b'5\n' and w.ring()[0]['zustand'] == 5
 @test
 def start_wird_begrenzt_wiederholt():
-    w = Welt(); w.s.hook[BT+0x5d74] = lambda: w.ret(0); w.geraet(); w.ident(); w.empfange(msg(0x1d02)); w.sendrc = 260; w.arbeite(4000); assert len(w.raw) == 40, len(w.raw); assert w.dateien[ST] == b'3 260 40\n' and w.ring()[0]['zustand'] == 2
+    w = Welt(); w.s.hook[BT+0x5d74] = lambda: w.ret(0); w.geraet(); w.ident(); w.empfange(msg(0x1d02)); w.sendrc = 260; w.arbeite(4000); assert len(w.raw) == 40, len(w.raw); assert [x for _, x in w.raw] == ([VOLL]*2+[EINFACH])*13+[VOLL]; assert w.dateien[ST] == b'3 260 40\n' and w.ring()[0]['zustand'] == 2
 @test
 def kleiner_paketpuffer():
     a = Welt(mod=False); a.geraet(); a.ident(); g = len(a.gesendet[0])

@@ -11,20 +11,27 @@ import java.io.FileInputStream;
  *   4        wie 2, aber ohne Balken (nur die Meterzahl)
  *   5        wie 2, aber in drei Schritten mit je gut 1 s Pause: Ansicht, Zielfuehrung, Pfeil
  *   6        wie 2, aber der Pfeil kommt immer, nicht erst ab 1000 m
+ *   7        neu: feine Pfeile, Nebenstrassen, Spuren, Pfeil nach Tempo, unter 300 m Balken statt Zahl (Anzeige.von)
  *   wechsel  alle reihum, die Nummer steht vor dem Strassennamen
  * Datei navi-option im RAM (gilt bis zum Neustart), sonst im Datenordner. Fehlt sie: 1.
  * Testbilder im Stand: solange die RAM-Datei kombimod-navi-test existiert, hoechstens TEST_MS.
- * Inhalt 1 bis 6: nur dieses Bild, sonst alle reihum. Ein anderer Inhalt startet neu.
+ * Inhalt 1 bis 6: nur dieses Bild, "s" die Testschau (Schau), "s12" nur deren Bild 12, sonst alle reihum.
+ * "m" = mithoeren, was die eingebaute Navigation sendet (Ausgabe.werkswerte), ohne etwas anzuzeigen.
+ * Ein anderer Inhalt startet neu.
  * Nur vom Arbeitsthread benutzen.
  */
 final class Option {
     static final int WECHSEL = 0;
-    static final int ANZAHL = 6;
+    static final int ANZAHL = 7;
+    static final int NEU = 7;
     static final long LESE_ABSTAND_MS = 2000;
     static final long TESTBILD_MS = 5000;
     /** Jede Option zeigt im Wechsel einmal alle Testbilder. */
     static final long WECHSEL_MS = TESTBILD_MS * Anzeige.TESTBILDER;
     static final long TEST_MS = WECHSEL_MS * ANZAHL * 2;
+    /** Ab hier zaehlt die Testschau: SCHAU alle, SCHAU + n nur Bild n. */
+    static final int SCHAU = 100;
+    static final int MITHOEREN = 1000;
 
     private final String ram;
     private final String daten;
@@ -32,7 +39,7 @@ final class Option {
     private long testSeit = -1;
     private long gezeigt;
     private int wahl = 1;
-    /** -1 keine Testdatei, 0 alle Bilder, 1..6 nur dieses. */
+    /** -1 keine Testdatei, 0 alle Bilder, 1..6 nur dieses, ab SCHAU die Testschau. */
     private int test = -1;
     /** Aenderungszeit der Testdatei: derselbe Auftrag noch einmal startet neu. */
     private long testStempel;
@@ -56,7 +63,7 @@ final class Option {
         long stempel = 0;
         try {
             File f = new File(ram + "kombimod-navi-test");
-            t = f.exists() ? Math.max(0, datei(f.getPath())) : -1;
+            t = f.exists() ? testDatei(f.getPath()) : -1;
             stempel = t < 0 ? 0 : f.lastModified();
         } catch (Throwable u) {
             t = -1;
@@ -73,8 +80,21 @@ final class Option {
         testSeit = -1;
     }
 
+    /** Bis die Datei weg ist oder das Radio neu startet. */
+    boolean mithoeren() {
+        return test == MITHOEREN;
+    }
+
     /** Testbild oder null. */
     Anzeige testbild(long uhr) {
+        if (mithoeren()) {
+            return null;
+        }
+        if (testSeit >= 0 && test >= SCHAU) {
+            long t = uhr - testSeit;
+            return t >= Schau.DAUER_MS ? null
+                : test > SCHAU ? Schau.einzeln(test - SCHAU, t) : Schau.lauf(t);
+        }
         return testSeit < 0 || uhr - testSeit >= TEST_MS ? null : test > 0 ? Anzeige.testbild(test - 1)
             : Anzeige.testbild((int) ((uhr - testSeit) / TESTBILD_MS % Anzeige.TESTBILDER));
     }
@@ -90,6 +110,38 @@ final class Option {
 
     int nummer() {
         return wahl == WECHSEL ? 1 + (int) (gezeigt / WECHSEL_MS) : wahl;
+    }
+
+    /** 0..6, SCHAU, SCHAU + Bildnummer oder MITHOEREN; Unsinn = 0. */
+    private static int testDatei(String pfad) {
+        FileInputStream in = null;
+        try {
+            in = new FileInputStream(pfad);
+            int art = in.read();
+            if (art == 'm') {
+                return MITHOEREN;
+            }
+            if (art == 's') {
+                int n = 0;
+                int c;
+                while ((c = in.read()) >= '0' && c <= '9' && n < SCHAU) {
+                    n = n * 10 + c - '0';
+                }
+                return SCHAU + (n <= Schau.ANZAHL ? n : 0);
+            }
+        } catch (Throwable t) {
+            return 0;
+        } finally {
+            try {
+                if (in != null) {
+                    in.close();
+                }
+            } catch (Throwable t) {
+                /* nichts */
+            }
+        }
+        int n = datei(pfad);
+        return n > Anzeige.TESTBILDER ? 0 : Math.max(0, n);
     }
 
     /** 0..6 oder -1 (fehlt, unlesbar, unbekannter Inhalt). */

@@ -3,6 +3,7 @@ package kombimod.navi;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Calendar;
 import java.util.List;
 
@@ -12,6 +13,8 @@ import de.vw.mib.bap.functions.Property;
 import de.vw.mib.bap.functions.PropertyListener;
 import de.vw.mib.bap.mqbab2.ServiceManager;
 import de.vw.mib.bap.mqbab2.common.api.adapter.AbstractBAPDataPool;
+import de.vw.mib.bap.mqbab2.common.api.adapter.properties.IntegerIterator;
+import de.vw.mib.bap.mqbab2.common.api.adapter.properties.StringIterator;
 import de.vw.mib.bap.mqbab2.common.api.stages.BAPStage;
 import de.vw.mib.bap.mqbab2.common.api.stages.BAPStageContext;
 import de.vw.mib.bap.mqbab2.common.api.stages.BAPStageObserver;
@@ -23,6 +26,7 @@ import de.vw.mib.bap.mqbab2.generated.navsd.serializer.ManeuverDescriptor_Status
 import de.vw.mib.bap.mqbab2.generated.navsd.serializer.RG_Status_Status;
 import de.vw.mib.bap.mqbab2.generated.navsd.serializer.TimeToDestination_Status;
 import de.vw.mib.bap.mqbab2.generated.navsd.serializer.TurnToInfo_Status;
+import de.vw.mib.bap.mqbab2.navsd.functions.LaneGuidance;
 import de.vw.mib.bap.mqbab2.navsd.functions.RGStatus;
 
 import kombimod.titel.Finder;
@@ -35,7 +39,7 @@ import kombimod.titel.Finder;
  * Fundweg: RGStatus beobachtet Property 732 -> BAPStageObserver -> Stage -> ihr Kontext ist der
  * BAPNavSDDataPool -> getStage(Funktion). Senden wie die Serie: getPropertyListener(stage)
  * .statusProperty(...); dort vergleicht AbstractBAPDataPool mit dem letzten Wert und schickt nur
- * Aenderungen ans Kombi. LaneGuidance (24) bleibt unberuehrt (ohne 732 = 1 aus).
+ * Aenderungen ans Kombi. LaneGuidance (24) bleibt unberuehrt (ohne 732 = 1 aus), ausser solange Spuren zu zeigen sind.
  * ALLES hier nur auf dem BAP-Thread (ServiceManager.threadSwitchingTarget) aufrufen.
  */
 final class Ausgabe {
@@ -50,11 +54,11 @@ final class Ausgabe {
     /** Sendereihenfolge je Option (siehe Option). 1: RGStatus (17) zuletzt, damit das Kombi vollstaendige Daten hat. */
     private static final int[][] REIHENFOLGE = {FUNKTIONEN, FUNKTIONEN, {39, 38, 17, 23, 18, 20, 21, 22},
         {38, 17, 23, 18, 20, 21, 22, 39}, {39, 38, 17, 23, 18, 20, 21, 22}, {39, 38, 17, 23, 18, 20, 21, 22},
-        {39, 38, 17, 23, 18, 20, 21, 22}};
+        {39, 38, 17, 23, 18, 20, 21, 22}, {39, 38, 17, 23, 18, 20, 21, 22}};
     /** So viele Funktionen sendet Option 5 in Stufe 0, 1 und 2. Alle anderen Optionen senden immer Stufe 2. */
     private static final int[] JE_STUFE = {2, 3, 8};
     static final int STUFEN = 3;
-    /** 1..6, siehe Option. */
+    /** 1..7, siehe Option. */
     static volatile int option = 1;
     private static volatile int stufeJetzt = STUFEN - 1;
     /** Darf null sein. */
@@ -79,6 +83,16 @@ final class Ausgabe {
     private static final List rueckstand = new ArrayList();
     private static final int RUECK_MAX = 5;
     private static int rueckVersuche;
+    static final int SPUREN = 24;
+    /** Nur solange Spuren zu zeigen sind: {BAPStage, Field, SpurKontext}, sonst null. */
+    private static Object[] spur;
+    /** Der Kontext der Spurfunktion ist zurueck, aber ihre Werksmeldung ("aus") ging noch nicht hinaus. */
+    private static BAPStage spurOffen;
+    private static AbstractBAPDataPool spurOffenPool;
+    private static int spurVersuche;
+    /** Spuren duerfen die Pfeile nie mitreissen: Fehler dort zaehlen getrennt, nach dreien gibt es bis zum Neustart keine. */
+    private static int spurFehler;
+    private static boolean spurGesperrt;
 
     private Ausgabe() {
     }
@@ -174,7 +188,103 @@ final class Ausgabe {
                 melden(pool, s, a);
             }
         }
+        if (a.spuren.length == 0 || spurGesperrt) {
+            spurenAus();
+        } else {
+            try {
+                spurenAn(pool, a.spuren);
+            } catch (Throwable t) {
+                int vorher = spurFehler;
+                spurenAus();
+                if (spurFehler == vorher) {
+                    spurFehler(t); /* je Vorfall nur einmal zaehlen */
+                }
+            }
+        }
         return GEZEIGT;
+    }
+
+    private static void spurFehler(Throwable t) {
+        if (++spurFehler >= 3) {
+            spurGesperrt = true;
+        }
+        Bericht z = bericht;
+        if (z != null) {
+            z.zeile((spurGesperrt ? "Spuren abgeschaltet: " : "Spuren: ") + t.getClass().getName());
+        }
+    }
+
+    private static void spurenAn(AbstractBAPDataPool pool, int[] spuren) throws Exception {
+        BAPStage s = pool.getStage(SPUREN);
+        spurOffen = null; /* gleich meldet sie ohnehin neu */
+        if (spur != null && (spur[0] != s || ((Field) spur[1]).get(s) != spur[2])) {
+            spurenAus();
+        }
+        if (spur == null) {
+            if (!(s instanceof LaneGuidance)) {
+                return;
+            }
+            Field f = kontextFeld(s);
+            if (f.get(s) != pool) {
+                return;
+            }
+            SpurKontext k = new SpurKontext(pool);
+            spur = new Object[] {s, f, k};
+            f.set(s, k);
+        }
+        SpurKontext k = (SpurKontext) spur[2];
+        if (!Arrays.equals(k.spuren, spuren)) {
+            if (k.spuren.length > 0) {
+                /* Erst aus, dann neu: sonst meldet die Serie bei anderer Spurzahl nur einen Teil als geaendert. */
+                k.spuren = new int[0];
+                s.process(-1);
+            }
+            k.spuren = spuren;
+            s.process(-1);
+        }
+    }
+
+    /** Spurfunktion wieder ganz Werk; sie meldet dann selbst "aus" oder die Spuren der Werksnavigation. */
+    private static void spurenAus() {
+        if (spur == null) {
+            BAPStage offen = spurOffen;
+            if (offen != null && spurOffenPool.getStage(SPUREN) != offen) {
+                spurOffen = null; /* nicht mehr in Betrieb */
+            } else if (offen != null) {
+                try {
+                    offen.process(-1);
+                    spurOffen = null;
+                } catch (Throwable t) {
+                    if (++spurVersuche >= RUECK_MAX) {
+                        spurOffen = null;
+                        Kern.fehlerAktuell("Spuren", t);
+                    }
+                }
+            }
+            return;
+        }
+        BAPStage s = (BAPStage) spur[0];
+        SpurKontext k = (SpurKontext) spur[2];
+        try {
+            k.spuren = new int[0]; /* reicht ab jetzt nur noch durch, auch wenn der Rueckbau scheitert */
+            Field f = (Field) spur[1];
+            if (f.get(s) == k) {
+                f.set(s, k.serie);
+            }
+            spur = null;
+            if (((AbstractBAPDataPool) k.serie).getStage(SPUREN) == s) {
+                try {
+                    s.process(-1);
+                } catch (Throwable t) {
+                    spurOffen = s; /* spaeter noch einmal, siehe oben */
+                    spurOffenPool = (AbstractBAPDataPool) k.serie;
+                    spurVersuche = 0;
+                    spurFehler(t);
+                }
+            }
+        } catch (Throwable t) {
+            Kern.fehlerAktuell("Spuren", t);
+        }
     }
 
     private static void einbauen(AbstractBAPDataPool pool, BAPStage[] stages) throws Exception {
@@ -222,6 +332,7 @@ final class Ausgabe {
     /** Werkszustand: Kontexte zurueck, dann meldet jede Serienfunktion ihren eigenen Wert (17 zuerst). */
     static void zurueckbauen() {
         gezeigt = null;
+        spurenAus();
         if (!eingebaut.isEmpty()) {
             rueckstand.clear();
             rueckstand.addAll(eingebaut);
@@ -267,9 +378,50 @@ final class Ausgabe {
         }
     }
 
+    /**
+     * Mithoeren: Was gibt die eingebaute Navigation gerade ans Kombi? Liest nur die Werkslisten 751 (Manoever) und 742
+     * (Spuren), aus denen die Serie ihre Meldungen baut. Baut nichts ein, sendet nichts. Keine Strassennamen.
+     * Rohwerte: Das Werk sendet statt Element 32/33 dann 15/16 und laesst Nebenstrassen bei vielen Elementen weg.
+     * null = Datenbasis nicht gefunden.
+     */
+    static String werkswerte() throws Exception {
+        AbstractBAPDataPool c = datenbasis();
+        if (c == null) {
+            return null;
+        }
+        StringBuffer b = new StringBuffer("Werk roh ").append(c.getInteger(PROPERTY_WERKSNAVI, 0));
+        IntegerIterator element = c.getIntegerListIterator(751, 0);
+        IntegerIterator richtung = c.getIntegerListIterator(751, 1);
+        IntegerIterator hoehe = c.getIntegerListIterator(751, 2);
+        StringIterator neben = c.getStringListIterator(751, 3);
+        int zahl = Math.min(3, element.size());
+        for (int i = 0; i < zahl; i++) {
+            b.append(i == 0 ? " Pfeil " : " dann ").append(element.nextInteger()).append('/').append(richtung.nextInteger());
+            int z = hoehe.nextInteger();
+            b.append(z == 0 ? "" : " z" + z);
+            String n = neben.nextString();
+            for (int k = 0; n != null && k < n.length() && k < 17; k++) {
+                b.append(k == 0 ? " N" : ",").append(n.charAt(k) & 0xFF);
+            }
+        }
+        int[] spalte = {0, 2, 5, 6};
+        IntegerIterator[] spur = new IntegerIterator[spalte.length];
+        for (int i = 0; i < spalte.length; i++) {
+            spur[i] = c.getIntegerListIterator(742, spalte[i]);
+        }
+        zahl = Math.min(12, spur[0].size());
+        for (int i = 0; i < zahl; i++) {
+            b.append(i == 0 ? " Spuren " : " ");
+            for (int k = 0; k < spur.length; k++) {
+                b.append(k == 0 ? "" : ".").append(spur[k].nextInteger());
+            }
+        }
+        return b.toString();
+    }
+
     /** Auch wahr, solange noch eine Werksmeldung aussteht: Der Arbeitsthread ruft dann erneut zurueckbauen() auf. */
     static boolean istEingebaut() {
-        return !eingebaut.isEmpty() || !rueckstand.isEmpty();
+        return !eingebaut.isEmpty() || !rueckstand.isEmpty() || spur != null || spurOffen != null;
     }
 
     /** Option 5: Funktionen spaeterer Stufen bleiben bis dahin Werk. */
@@ -390,11 +542,23 @@ final class Ausgabe {
             s.reset();
             s.maneuver_1.mainElement = a.element;
             s.maneuver_1.direction = a.richtung;
+            s.maneuver_1.zLevelGuidance = a.hoehe;
+            if (a.neben.length() > 0) {
+                s.maneuver_1.sidestreets.setContent(a.neben);
+            }
+            if (a.danach.length > 1) {
+                s.maneuver_2.mainElement = a.danach[0];
+                s.maneuver_2.direction = a.danach[1];
+            }
+            if (a.danach.length > 3) {
+                s.maneuver_3.mainElement = a.danach[2];
+                s.maneuver_3.direction = a.danach[3];
+            }
         } else if (e instanceof DistanceToNextManeuver_Status) {
             fuelleManoeverWeg((DistanceToNextManeuver_Status) e, a, c);
         } else if (e instanceof TurnToInfo_Status) {
             ((TurnToInfo_Status) e).turnToInfo.setContent(a.text);
-            ((TurnToInfo_Status) e).signPost.setContent("");
+            ((TurnToInfo_Status) e).signPost.setContent(a.schild);
         } else if (e instanceof DistanceToDestination_Status) {
             int[] w = new int[2];
             if (a.zielMeter >= 0) {
@@ -441,10 +605,10 @@ final class Ausgabe {
         s.distanceToNextManeuver.unit = w[1];
         /* Bei H25 gilt die Entfernung als ungueltig, sobald der Balken an ist (Option 3). AAtoKombi sendet beides
          * (Option 2, 5, 6), Option 1 und 4 nur die Zahl. */
-        boolean balken = option != 1 && option != 4 && a.nah();
+        boolean balken = a.balken >= 0 || option != 1 && option != 4 && option != 7 && a.nah();
         s.bargraphInfo.bargraphOnOff = balken ? 1 : 0;
-        s.bargraphInfo.bargraph = balken ? Math.min(100, meter * 100 / 300) : 0;
-        s.validityInformation.distanceToNextManeuverValid = ok && !(balken && option == 3);
+        s.bargraphInfo.bargraph = !balken ? 0 : a.balken >= 0 ? a.balken : Math.min(100, meter * 100 / 300);
+        s.validityInformation.distanceToNextManeuverValid = ok && !(balken && (option == 3 || option == 7));
     }
 
     /** Restzeit oder Ankunftszeit, je nach Werkseinstellung (1110059), wie TimeToDestination der Serie. */
@@ -491,6 +655,10 @@ final class Ausgabe {
         gezeigt = null;
         eingebaut.clear();
         rueckstand.clear();
+        spur = null;
+        spurOffen = null;
+        spurFehler = 0;
+        spurGesperrt = false;
         stufeJetzt = STUFEN - 1;
     }
 }

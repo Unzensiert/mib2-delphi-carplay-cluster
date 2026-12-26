@@ -63,7 +63,7 @@ public final class Kern implements Lebenszyklus, Runnable {
     /** Seit wann diese Stufe laeuft (nicht der letzte Auftrag, sonst haelt jede neue Entfernung sie auf). */
     private long stufeSeit;
     private static final long STUFE_MS = 1000;
-    /** Option der laufenden Anzeige (1..6); schreibt nur der Arbeitsthread. */
+    /** Option der laufenden Anzeige (1..7); schreibt nur der Arbeitsthread. */
     private volatile int gewaehlt = 1;
     /** Absturzschutz: Marke navi-zeigt-busy liegt / Anzeigen in diesem Start schon bewaehrt. */
     private boolean marke;
@@ -73,6 +73,14 @@ public final class Kern implements Lebenszyklus, Runnable {
 
     /* Nur BAP-Thread. */
     private String gemeldet;
+
+    /** Mithoeren (nur lesen): letzter Stand, Abstand, Schutz gegen Stau und Dauerfehler. */
+    private static final long HOER_ABSTAND_MS = 1000;
+    private static final int HOER_FEHLER = 5;
+    private long letztesHoeren = -HOER_ABSTAND_MS;
+    private volatile boolean hoertGerade;
+    private volatile int hoerFehler;
+    private String gehoert;
 
     private final Waechter waechter;
 
@@ -226,9 +234,12 @@ public final class Kern implements Lebenszyklus, Runnable {
         if (stand != null && stand.aktiv) {
             option.echteRoute();
         }
-        Anzeige soll = Anzeige.von(stand, option.nummer() == 6);
+        Anzeige soll = Anzeige.von(stand, option.nummer());
         if (soll == null) {
             soll = option.testbild(uhr); /* eine echte Route geht immer vor */
+        }
+        if (option.mithoeren()) {
+            mithoeren();
         }
         if (auftragLaeuft) {
             return;
@@ -329,6 +340,42 @@ public final class Kern implements Lebenszyklus, Runnable {
         if (bewaehrt || ruheMs >= NACHLAUF_MS) {
             marke = false;
             waechter.zeigtUeberstanden("navi");
+        }
+    }
+
+    /** Hoechstens einmal je Sekunde ein Leseauftrag auf dem BAP-Thread. Fehler beenden nur das Mithoeren. */
+    private void mithoeren() {
+        ThreadSwitchingTarget ziel = bapFaden();
+        if (ziel == null || hoertGerade || hoerFehler >= HOER_FEHLER || uhr - letztesHoeren < HOER_ABSTAND_MS) {
+            return;
+        }
+        letztesHoeren = uhr;
+        hoertGerade = true;
+        final Kern k = this;
+        try {
+            ziel.enqueue(new Runnable() {
+                public void run() {
+                    try {
+                        String w = k.beenden ? null : Ausgabe.werkswerte();
+                        if (w == null && !k.beenden) {
+                            w = "Mithoeren: Navigationsfunktion nicht gefunden";
+                        }
+                        if (w != null && !w.equals(k.gehoert)) {
+                            k.gehoert = w;
+                            k.bericht.zeile(w);
+                        }
+                    } catch (Throwable t) {
+                        if (++k.hoerFehler >= HOER_FEHLER) {
+                            k.bericht.zeile("Mithoeren beendet: " + t.getClass().getName());
+                        }
+                    } finally {
+                        k.hoertGerade = false;
+                    }
+                }
+            });
+        } catch (Throwable t) {
+            hoertGerade = false;
+            hoerFehler++;
         }
     }
 
