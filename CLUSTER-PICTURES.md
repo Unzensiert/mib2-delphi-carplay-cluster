@@ -9,7 +9,7 @@ We sent 81 numbered test pictures to the cluster and filmed the result, so you d
 Green = drawn, orange = drawn but something is missing, red = arrow area stays empty.
 
 > [!NOTE]
-> This shows what **this one cluster** draws. Other clusters may differ. The mod in this repository does not use most of these symbols yet.
+> This shows what **this one cluster** draws. Other clusters may differ. Display option 7 of the mod uses most of these symbols. Driven with a real route so far: left, right, U-turn, arrived, number and bar. The same page with all single symbols is in [vw-cluster-nav-symbols](https://github.com/Unzensiert/vw-cluster-nav-symbols).
 
 **Want to play with them?** [Open the simulator](https://unzensiert.github.io/vw-cluster-nav-symbols/) ([source and single PNG files](https://github.com/Unzensiert/vw-cluster-nav-symbols)).
 
@@ -85,7 +85,9 @@ The numbers are the recommendation of each lane, from left to right.
 
 ## Which symbol for which CarPlay maneuver?
 
-A suggestion based on these pictures. It has **not been driven yet**.
+A suggestion based on these pictures. Driven so far: types 1 and 2 (left, right), 4 (U-turn) and 12 (arrived). The rest has **not been driven yet**.
+
+For highway exits the mod uses 13/32 and 13/224 with a side road straight on instead, so you can see the motorway continue.
 
 | CarPlay type | Meaning | Symbol |
 |---|---|---|

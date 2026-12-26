@@ -15,7 +15,7 @@
 | `anruf` | Anrufstatus und Anrufer bei CarPlay | nur Java | mittel |
 | `navi` | Abbiegepfeil, Entfernung oder Balken, Straße und, wenn die App sie schickt, Spuren und Nebenstraßen der CarPlay-Route | Java und eine vorgeladene Bibliothek im iPhone-Treiber | **hoch** |
 
-**Soweit wir finden konnten (Dezember 2026), ist das**
+**Soweit ich finden konnte (Dezember 2026), ist das**
 
 - das erste öffentliche Projekt, das CarPlay-Titel, Anrufe oder Abbiegepfeile auf einem Delphi-**02xx**-Gerät ins Kombi bringt. Bisherige Projekte decken TechniSat/Preh oder Delphi **08xx** (STD2 Plus) ab.
 - das erste öffentliche Projekt, das CarPlay-Abbiegepfeile auf dem **einfarbigen** Display eines analogen Kombis zeichnet. Andere zeigen sie im digitalen Cockpit oder auf einem kleinen Farbdisplay, und Android-Auto-Pfeile auf dem einfarbigen Display.
@@ -74,7 +74,7 @@ Was sich geändert hat: [CHANGELOG.md](CHANGELOG.md) (englisch).
 
 Der Werkstreiber `ipod-drvr-iap2.so` dieses Stands verarbeitet **ein iAP2-Paket je USB-Weckruf**. Kommen zwei Pakete auf einen Weckruf, bleibt eines liegen. Weil das Radio dem iPhone nur ein unbestätigtes Paket erlaubt, wartet danach jede Nachricht auf die Wiederholung nach 2000 ms. Im Auto gemessen: einzelne Nachrichten im Abstand von 2,008 bis 2,018 s, Routendaten fast eine Minute zu spät, Titel 20 bis 30 s zu spät.
 
-Unsere Bibliothek liest nach jedem Weckruf weiter, bis nichts mehr wartet. Danach kommen die Nachrichten im Abstand von rund 7 ms, und die Titel sind schnell da. mst2-cluster-nav beschreibt dasselbe Verhalten auf TechniSat-Geräten und löst es genauso.
+Die Bibliothek liest nach jedem Weckruf weiter, bis nichts mehr wartet. Danach kommen die Nachrichten im Abstand von rund 7 ms, und die Titel sind schnell da. mst2-cluster-nav beschreibt dasselbe Verhalten auf TechniSat-Geräten und löst es genauso.
 
 ## Anleitung
 
