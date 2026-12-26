@@ -2,6 +2,30 @@
 
 Newest first. "In the car" always means the one test car (Touran 5T, monochrome cluster).
 
+## 26 December 2026, later: checks after the first drive
+
+No change to the code that runs in the car. New tests and documentation only.
+
+### Checked in the car
+
+- **Bar and lanes together.** Option 7 sends the distance bar and the lanes at the same time below 300 m. Two test pictures while parked showed that the cluster draws this cleanly, with 3 and with 6 lanes, nothing overlaps.
+
+### Checked on a PC only
+
+- In those test pictures arrow, bar and lanes are byte for byte what option 7 sends on a real route with the same data. One difference remains: the test pictures used the display type of the stock software, option 7 sets it itself.
+- With the same data the stock software sends the same bytes for bar and lanes as option 7. The stock code has no rule that suppresses one of them.
+
+### Found: the system time of the unit can fall back to 2015
+
+- In the test car the system time has started at 1 February 2015, 07:00 UTC at every start since a restart with the power knob. The clock shown to the driver is correct. Cause, read from the stock software: a start program sets this fixed fallback when the clock of a companion processor delivers nothing valid.
+- Normal use is not affected. But the rule "a failed start only counts if the next start follows within 10 minutes" no longer works. Three starts in a row that each end before the mod has settled, about 2 minutes after switching on, switch off titles, calls and arrows until they are enabled again by telnet. One normal start in between resets the counter.
+- The stock software never stops its bundles in an orderly way. A start marker that was left behind is therefore no proof of a crash.
+- 24 new tests cover this situation. A remedy has been designed and tested but is not installed and not published yet.
+
+### Still not checked in the car
+
+Roundabouts, motorway exits, slight and sharp turns and lanes on a real route with Apple Maps, a call through Teams, and `uninstall.sh` on a real unit.
+
 ## 26 December 2026: display option 7 (finer arrows, lanes, exits)
 
 ### New

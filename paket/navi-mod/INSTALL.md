@@ -11,10 +11,12 @@
 - New display (option 7): one drive in town of about 7 minutes with a third-party navigation app. Left, right, U-turn and destination were correct. Above 300 m the number of metres was shown, below it the bar.
 - The driver part fetches packets that were left behind. Since then, messages arrive about 7 ms apart instead of 2 s. CarPlay, music, calls and charging worked normally during this.
 - Update from an older version with `aktualisieren.sh`, and a restart with the power button. In the test car, the script started from an intermediate version with 38 classes. The script in the repository expects the last published version of 25 December 2026 with 32 classes. The path from 32 classes is only checked on the PC.
+- **Bar and lanes together** (test pictures while parked, 26.12.2026): drawn cleanly with 3 and with 6 lanes, nothing overlaps. Shown on a PC: arrow, bar and lanes in these pictures are byte for byte what option 7 sends on a real route.
 
 **Not yet driven in the car with option 7**
 - Roundabout, lanes, motorway exits and exit numbers, slight and sharp arrows, side streets. The cluster can draw them (test show). The conversion is only checked on the PC, the lanes with a real recording from Apple Maps. Whether the iPhone delivers them like this on the road is open: no lane message came on the test drive.
 - Apple Maps and Google Maps with option 7.
+- A call through Teams.
 
 **Noticed on the test drive** (from the log)
 - The app recalculated often, 8 times in 6 minutes. Each time "follow the road" without text was shown for 0.5 to 1 second. Once the display disappeared completely for half a second.

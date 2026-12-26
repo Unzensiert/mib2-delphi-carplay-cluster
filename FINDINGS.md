@@ -158,6 +158,14 @@ More rules from the same code:
 | Lanes | **yes** | on [digital clusters](https://github.com/chrzanowy/mhi2-aid-carplay) |
 | Distance, bar, road name | **yes** | yes, [AAtoKombi](https://github.com/MrGame11/mib-std2-AAtoKombi) |
 
+## 5b. Time and shutdown traps in the stock software
+
+- **The system time can fall back to 1 February 2015, 07:00 UTC (car, cause from code).** The first start program fetches the time from the clock of a companion processor. If that is not valid within a quarter of a second, it sets this fixed value. Every start then begins at the same time. In our car this began after a restart with the power knob. The clock shown to the driver stays correct, it comes from the vehicle.
+- **The system time can jump while running (code).** The unit sets it as soon as a valid time arrives. Do not measure the distance between two starts, or long intervals, with the system time.
+- **Bundles are never stopped in an orderly way (code).** The method that should stop the bundles is empty in this build, and nothing registers a shutdown hook. The Java side simply ends. A missing stop is the normal case and no sign of a crash.
+- **Short runs are normal (code).** The unit also starts when it is only woken up briefly, and "off" in standby does not end the Java process.
+- **Late bundles start only once the first view is shown (code).** A bundle in the late list is started after the user interface reports that it is ready.
+
 ## 6. Dead ends
 
 - **Configuration only.** The message ids can be added in the driver's config file, but the route guidance component cannot (code). Without it the phone is said to refuse the registration (others: [mst2-cluster-nav](https://github.com/perkthefox/mst2-cluster-nav), [mst2d-carplay-aid](https://github.com/Matze89x/mst2d-carplay-aid)). We did not try it.

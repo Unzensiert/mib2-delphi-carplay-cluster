@@ -21,7 +21,7 @@ In the examples, the card is in `/sdc2`. Every step needs the previous one to ha
 - **Or:** Ignition off, lock the car, wait a good 2 minutes, ignition on.
 - Not by telnet: on related Delphi head units, `shutdown` only switches the unit off (not tried ourselves).
 - **Only restart when the head unit has been running for more than 2 minutes.** A mod part that ran for less than 60 seconds counts as a failed start. After three failed starts in a row, it switches itself off.
-- After the restart by the button, the clock of the head unit in the test car showed 1 February 2015 and had still not been set 10 minutes later. The mods ran normally with it. Details: `navi-mod/JAVA.md`, section "Clock jumps".
+- Since 26.12.2026 the system time of the head unit in the test car starts at 1 February 2015 at every start. The mods run normally with it. **But because of this every start that is too short counts, even with days in between: three times in a row under 2 minutes, and titles, calls and arrows switch themselves off** until `install.sh` runs again. Details: `navi-mod/JAVA.md`, section "Wrong system time".
 
 ## Stage 1: Track titles
 

@@ -45,14 +45,20 @@ The model is the title mod: no stock class is shadowed, **the HMI data pool is n
 
 **Clock jumps:** In all three modules, `laeuft()` only believes a standstill the third time. The settling phase counts 30 passes of 2 s instead of using the system clock. The navi module calculates with its own clock, which advances by at most 2 s per tick.
 
-**Wrong system clock (in the test car on 26.12.2026):** After a restart with the power button, the clock showed 1 February 2015 and had still not been set 10 minutes later. After starts with the ignition it was correct. Consequences according to the code:
-- Trial start and settling phase do not depend on the clock. Confirmed in the car: all three modules reached `probe-ok` with the clock of 2015.
-- The start markers `-busy` and `-zeigt-busy` contain the system time. A marker that was left behind counts as a failed start in a row if it is younger than 10 minutes or lies in the future. If the clock shows 2015 at every start, every marker that was left behind counts, no matter how old. This is stricter than intended, not weaker.
-- For navi this means: every switch-off during the first 60 seconds of a display counts, even with days in between. The counter `navi-zeigt-fehl` only goes back once a display has run for 60 seconds or ended regularly. After the third time navi stays off until `install.sh navi` runs again. Reproduced on a PC, it has not happened in the car.
-- One gap: marker written with the clock of 2015, next start with the correct clock. The marker then looks 11 years old, does not count, and resets the counter. If the clock changes once in the middle of a series of crashes, the watchdog switches off up to three starts later. If it changed at every start, it would never switch off. Whether restarts after a crash begin with a wrong clock is not known. A restart of the user interface alone before the settling phase is detected independently of this, by the marker in RAM.
-- According to the stock library, the Java time is fixed once when the user interface starts and then follows the time since power-on. Setting the clock later therefore does not reach the running mod (read from the code, not measured in the car).
-- The arrival time in the cluster comes from the vehicle clock, not from this clock.
-- Scripts and driver part do not use the system clock.
+**Wrong system time (in the test car since 26.12.2026):** Since a restart with the power button, the system time starts again at 1 February 2015, 07:00 UTC at every start. The clock shown to the driver is correct.
+
+Cause (read from the stock software): the start program `RTCTimeSync` fetches the time from the clock of a companion processor. If that delivers nothing valid, it sets 1 February 2015, 07:00 as a fixed fallback. The unit corrects the time while running as soon as a valid one arrives. On 25.12.2026 it was still correct. When it recovers is not known.
+
+Consequences for the mod (reproduced on a PC with the classes from the car, tests `UhrSchutzTest`, `UhrHeuteTest`, `NaviUhrTest`):
+- **Normal starts are not affected.** 50 starts of a good minute or longer: all three modules stay on, no counter is left behind. The settling phase counts 30 passes, not the clock. Confirmed in the car: all three modules ran with this time.
+- **The 10 minute rule no longer works.** Every start marker that was left behind counts, no matter how many days lie in between. Three starts in a row that end before the settling phase switch off titles, calls and arrows until `install.sh` runs again for each module. A single normal start in between resets the counter.
+- **"Short" means:** the unit ran for less than about 1.5 to 2 minutes in total. The only measured value: navi had not settled after 63 seconds of system run time.
+- **Navi in addition:** if the unit goes off three times during the first 60 seconds of a display, navi switches itself off. Drives without navigation do not reset this counter, only a display that ran for 60 seconds or ended regularly.
+- **The mod is never stopped in an orderly way.** The stock software does not call the stop method of its bundles. A marker that was left behind is therefore no proof of a crash, and without a clock a harmless short start and a crash cannot be told apart.
+- Trial start, scripts, driver part and the arrival time in the cluster do not depend on this time.
+- If the time changes from wrong to correct between two starts, a marker that was left behind does not count. This is a small gap in the protection.
+
+**Until this is changed:** do not switch the unit off or restart it three times in a row within 2 minutes of switching it on. A remedy has been designed and tested but is not installed (only `Waechter.java`): without a usable clock, the third time only skips that one start, and only the fifth switches off for good.
 
 **Log:** The status line also gives the stock value 3010002 (CarPlay navigation) as „an“ (on) or „aus“ (off), again at every change. It is only read and influences nothing. It is read only while a route is pending.
 

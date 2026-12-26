@@ -81,6 +81,7 @@ The numbers are the recommendation of each lane, from left to right.
 
 - 100 % is a full bar. It empties from the bottom to the top. Here 100 % stands for 300 m.
 - Bar and number can be shown together, but they almost touch.
+- **Bar and lanes together work.** Seen on 26 December 2026 with 3 and with 6 lanes and no number: drawn cleanly, nothing overlaps.
 - The number never goes below 50 m, that is the rounding of the stock software. Send the metres as text if you need finer steps.
 
 ## Which symbol for which CarPlay maneuver?

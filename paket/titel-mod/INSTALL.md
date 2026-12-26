@@ -95,6 +95,7 @@ Without telnet, the SD card with `kombimod-aus` remains as the kill switch. Furt
 | Unit tests for text, shortening, umlauts, emoji, PPS parser, fuzzing with 2 × 20,000 random inputs | 9/9 |
 | Integration test: **real Delphi bytecode** of `CurrentStationInfo`, `CurrentStationInfo_Status`, `BAPString`, `BAPStageObserver`, `ASLDatapoolImpl` runs on the PC in a simulated environment. Checked: replacing, rolling back, other sources untouched, lengths and stop delay. | 11/11 |
 | Watchdog: trial start, crash counter, short trips, kill switch, broken counter files | 15/15 |
+| Watchdog with a wrong system time (every start begins in 2015): normal starts, short starts, crash loop, display marker, trial start | 24/24 |
 | Call module (`paket/anruf-mod/INSTALL.md`) against real Delphi bytecode | 13/13 |
 | Navi module, Java part (`paket/navi-mod/JAVA.md`): ring reader, decoder, fuzzing, integration against real Delphi bytecode | 73/73 |
 | Dry run of the scripts against copies of the stock files, with abort cases without changes, byte-by-byte uninstall, deliberately broken `cksum`, wrong gzip format, truncated check list, lock. Since 25.12.2026 also with a `mkdir` that fails in the temp folder, and without `sh` in the search path, as on the head unit | bash and mksh 82 OK each, plus update script 37 OK each / 0 errors (`test/trockenlauf-ergebnis.txt`) |
