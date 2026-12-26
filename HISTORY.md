@@ -49,7 +49,7 @@ The reason is in the stock driver. It handles one packet per wake-up and leaves 
 
 - Several days and weeks of normal use, and reports from other cars.
 - `uninstall.sh` on a real unit.
-- Diagonal arrows: we only send left, straight and right, because nobody has tested more on this monochrome cluster.
+- Slight and sharp arrows, exits, side roads and lanes: the cluster can draw them ([pictures](CLUSTER-PICTURES.md)), but the mod still only sends left, straight and right.
 - An independent rewrite of the roundabout rule that is missing here (see [BUILDING.md](BUILDING.md)).
 
 Want to help with any of these? See [TESTING.md](TESTING.md) or open an issue.

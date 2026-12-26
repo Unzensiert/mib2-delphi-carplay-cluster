@@ -71,6 +71,7 @@ You need your own firmware files to run them. A few comparison tests are skipped
 
 | Path | |
 |---|---|
+| [`CLUSTER-PICTURES.md`](CLUSTER-PICTURES.md) | **photos of 81 test pictures**: which arrows, lanes and bars this cluster draws |
 | [`FINDINGS.md`](FINDINGS.md) | **what we found out**: CarPlay data fields, cluster protocol, arrow codes, driver traps |
 | `paket/INSTALL.md` | complete installation from the stock state |
 | `paket/titel-mod` | Java bundle (all three modules), installer, tests |

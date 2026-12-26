@@ -11,7 +11,7 @@ A reference of what we checked, so you don't have to start from zero. It is usef
 | **others** | reported by other projects, linked; not verified by us |
 | **open** | nobody we know of has shown it |
 
-Firmware: MIB2 Standard Delphi, `MST2_EU_VW_P0231D`, HMI `H25.14.89`. State: 25 December 2026.
+Firmware: MIB2 Standard Delphi, `MST2_EU_VW_P0231D`, HMI `H25.14.89`. State: 26 December 2026.
 
 Apple's iAP2 specification is not public. All field numbers below come from independent projects and our own observations. Projects copy from each other, so agreement between them is not proof.
 
@@ -135,25 +135,25 @@ More rules from the same code:
 
 ## 5. What a monochrome cluster really draws
 
+**All 81 test pictures with stills: [CLUSTER-PICTURES.md](CLUSTER-PICTURES.md)**
+
 | Picture | Our car (**car**) | Elsewhere (**others**) |
 |---|---|---|
-| Turn 13 with 64, 192 | **yes** | yes, on a [monochrome Skoda](https://github.com/kkrvch/mib-std2-kombibridge/pull/2) |
-| Turn 13 with 0 | test planned; we saw a straight arrow, but not surely from this element | yes, same source |
-| Follow the road 11 with 0 | **yes** | yes, on one [colour cluster](https://github.com/ouyangno54/682-CarPlayKombi) |
-| Roundabout 21 with 64 | **yes** | with the exit direction, on a monochrome Skoda, [AAtoKombi](https://github.com/MrGame11/mib-std2-AAtoKombi) |
-| U-turn 25 with 64 | **yes** | yes, 192 as well, [AAtoKombi](https://github.com/MrGame11/mib-std2-AAtoKombi) |
-| Arrived 3 with 0 | **yes** | empty on one [colour cluster](https://github.com/ouyangno54/682-CarPlayKombi) |
+| Turn 13 with 0, 64, 192 | **yes** | yes, on a [monochrome Skoda](https://github.com/kkrvch/mib-std2-kombibridge/pull/2) |
+| Slight and sharp turns 13 with 32, 224, 96, 160 | **yes** | 32 and 224 only in an emulated digital cluster, [mst2-cluster-nav](https://github.com/perkthefox/mst2-cluster-nav) |
+| Turn 13 with 128 or 22.5° steps | no, stays empty | 128 stays empty, [AAtoKombi](https://github.com/MrGame11/mib-std2-AAtoKombi) |
+| Follow the road 11 with 0 | **yes**, without the road name | yes, on one [colour cluster](https://github.com/ouyangno54/682-CarPlayKombi) |
+| Roundabout 21 | **yes**, 12 of 16 steps tried, 128 included | with the exit direction, on a monochrome Skoda, [AAtoKombi](https://github.com/MrGame11/mib-std2-AAtoKombi) |
+| U-turn 25 with 64, 192 | **yes** | yes, [AAtoKombi](https://github.com/MrGame11/mib-std2-AAtoKombi) |
+| Arrived 3 with 0, 64, 192 | **yes** | empty on one [colour cluster](https://github.com/ouyangno54/682-CarPlayKombi) |
+| Exits, forks, lane change | **yes** | drawn on one [colour cluster](https://github.com/ouyangno54/682-CarPlayKombi) |
+| Service road 17, 18 | no, stays empty | empty on one [colour cluster](https://github.com/ouyangno54/682-CarPlayKombi) |
+| Side roads | **yes** for 13 and 21, no for 11 | on a [digital cluster](https://github.com/kkrvch/mib-std2-kombibridge/pull/14) |
+| Prepare 28, 29, 31 and double turn 35 | **yes** | partly, on a [digital cluster](https://github.com/kkrvch/mib-std2-kombibridge/pull/14) |
+| Second and third maneuver | no | ignored by a [digital cluster](https://github.com/kkrvch/mib-std2-kombibridge) |
+| Signpost text | after the road text, cut off early | open |
+| Lanes | **yes** | on [digital clusters](https://github.com/chrzanowy/mhi2-aid-carplay) |
 | Distance, bar, road name | **yes** | yes, [AAtoKombi](https://github.com/MrGame11/mib-std2-AAtoKombi) |
-| Direction 128 | test planned | stays empty, [AAtoKombi](https://github.com/MrGame11/mib-std2-AAtoKombi) |
-| Half turns 13 with 32, 224 | test planned | only checked in an emulated digital cluster, [mst2-cluster-nav](https://github.com/perkthefox/mst2-cluster-nav); open on monochrome |
-| Sharp turns, finer roundabout steps | test planned | open on monochrome |
-| Exits, forks, lane change | test planned | drawn on one [colour cluster](https://github.com/ouyangno54/682-CarPlayKombi); open on monochrome |
-| Side roads | test planned | only on a [digital cluster](https://github.com/kkrvch/mib-std2-kombibridge/pull/14) |
-| Second maneuver | test planned | ignored by a [digital cluster](https://github.com/kkrvch/mib-std2-kombibridge) |
-| Third maneuver, signpost text | test planned | open |
-| Lanes | test planned | only on [digital clusters](https://github.com/chrzanowy/mhi2-aid-carplay) |
-
-We will film a numbered series of test pictures and fill in this table.
 
 ## 6. Dead ends
 
