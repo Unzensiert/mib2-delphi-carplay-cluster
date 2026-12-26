@@ -21,6 +21,8 @@ As far as we could find, existing projects cover TechniSat/Preh units or Delphi 
 
 **[Try the cluster simulator](https://unzensiert.github.io/vw-cluster-nav-symbols/)** ([source](https://github.com/Unzensiert/vw-cluster-nav-symbols)): every symbol this cluster can draw, taken from a real one. The mod itself does not use all of them yet.
 
+⭐ **If this saved you some work, a star helps others find it.** The projects it builds on deserve one too, see [Shout-outs](#shout-outs).
+
 ## Supported: exactly one firmware
 
 | | |

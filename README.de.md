@@ -17,6 +17,8 @@
 
 **[Kombi-Simulator ausprobieren](https://unzensiert.github.io/vw-cluster-nav-symbols/)** ([Quellcode](https://github.com/Unzensiert/vw-cluster-nav-symbols)): alle Symbole, die dieses Kombi zeichnen kann. Der Mod selbst nutzt noch nicht alle.
 
+⭐ **Hilft dir das weiter? Ein Stern hilft anderen, es zu finden.** Auch den [Vorbildern](#vorbilder-und-lizenz).
+
 ## Nur für genau diesen Stand
 
 | | |
