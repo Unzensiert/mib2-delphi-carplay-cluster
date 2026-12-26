@@ -11,6 +11,8 @@ Green = drawn, orange = drawn but something is missing, red = arrow area stays e
 > [!NOTE]
 > This shows what **this one cluster** draws. Other clusters may differ. The mod in this repository does not use most of these symbols yet.
 
+**Want to play with them?** [Open the simulator](https://unzensiert.github.io/vw-cluster-nav-symbols/) ([source and single PNG files](https://github.com/Unzensiert/vw-cluster-nav-symbols)).
+
 ## The short version
 
 - **Works:** slight and sharp turns, all roundabout directions we tried (12 of 16), side roads, exits, forks, lane changes, "prepare" symbols, double turns, U-turns, destination left and right, **and lanes**.

@@ -15,6 +15,8 @@
 | `anruf` | Anrufstatus und Anrufer bei CarPlay | nur Java | mittel |
 | `navi` | Abbiegepfeil, Entfernung und Straße der CarPlay-Route | Java und eine vorgeladene Bibliothek im iPhone-Treiber | **hoch** |
 
+**[Kombi-Simulator ausprobieren](https://unzensiert.github.io/vw-cluster-nav-symbols/)** ([Quellcode](https://github.com/Unzensiert/vw-cluster-nav-symbols)): alle Symbole, die dieses Kombi zeichnen kann. Der Mod selbst nutzt noch nicht alle.
+
 ## Nur für genau diesen Stand
 
 | | |

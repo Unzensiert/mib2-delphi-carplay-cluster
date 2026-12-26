@@ -17,6 +17,10 @@
 
 As far as we could find, existing projects cover TechniSat/Preh units or Delphi **08xx** (STD2 Plus). This one targets the older Delphi **02xx** navigation unit.
 
+[![Sample drive in the simulator](https://raw.githubusercontent.com/Unzensiert/vw-cluster-nav-symbols/main/demo.gif)](https://unzensiert.github.io/vw-cluster-nav-symbols/)
+
+**[Try the cluster simulator](https://unzensiert.github.io/vw-cluster-nav-symbols/)** ([source](https://github.com/Unzensiert/vw-cluster-nav-symbols)): every symbol this cluster can draw, taken from a real one. The mod itself does not use all of them yet.
+
 ## Supported: exactly one firmware
 
 | | |
