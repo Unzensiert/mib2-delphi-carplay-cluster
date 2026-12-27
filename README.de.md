@@ -18,9 +18,11 @@
 **Soweit ich finden konnte (Dezember 2026), ist das**
 
 - das erste öffentliche Projekt, das CarPlay-Titel, Anrufe oder Abbiegepfeile auf einem Delphi-**02xx**-Gerät ins Kombi bringt. Bisherige Projekte decken TechniSat/Preh oder Delphi **08xx** (STD2 Plus) ab.
-- das erste öffentliche Projekt, das CarPlay-Abbiegepfeile auf dem **einfarbigen** Display eines analogen Kombis zeichnet. Andere zeigen sie im digitalen Cockpit oder auf einem kleinen Farbdisplay, und Android-Auto-Pfeile auf dem einfarbigen Display.
+- das erste öffentliche Projekt, das CarPlay-Abbiegepfeile auf dem **einfarbigen** Display eines analogen **MQB**-Kombis zeichnet. Auf der älteren PQ-Plattform (Passat B7, TechniSat-Radio, ein anderes einfarbiges Kombi) war [mst2-carplay-navigation-mfd](https://github.com/TsvetomirGT/mst2-carplay-navigation-mfd) ein paar Tage früher. Andere zeigen sie im digitalen Cockpit oder auf einem kleinen Farbdisplay, und Android-Auto-Pfeile auf dem einfarbigen Display.
 
 Kennst du ein früheres, ist ein Pull Request mit dem Link willkommen.
+
+**Anderes Radio?** Dieses Paket passt nur auf Delphi 02xx. Für TechniSat-Geräte (Softwarestand endet auf `T`) gibt es [mst2-cluster-nav](https://github.com/perkthefox/mst2-cluster-nav) (MQB mit dem digitalen Active Info Display) und [mst2-carplay-navigation-mfd](https://github.com/TsvetomirGT/mst2-carplay-navigation-mfd) (PQ mit dem einfarbigen Display). Ob das erste auch auf dem einfarbigen Display eines analogen MQB-Kombis zeichnet, steht dort nicht. Das sind nicht meine Projekte, und ich habe sie nicht getestet.
 
 **[Kombi-Simulator ausprobieren](https://unzensiert.github.io/vw-cluster-nav-symbols/)** ([Quellcode](https://github.com/Unzensiert/vw-cluster-nav-symbols)): alle Symbole, die dieses Kombi zeichnen kann. Der Mod selbst nutzt noch nicht alle.
 

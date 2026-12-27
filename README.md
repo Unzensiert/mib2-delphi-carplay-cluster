@@ -18,9 +18,11 @@
 **As far as I could find (December 2026), this is**
 
 - the first public project that brings CarPlay titles, calls or turn arrows to the cluster on a Delphi **02xx** unit. Existing projects cover TechniSat/Preh units or Delphi **08xx** (STD2 Plus).
-- the first public project that draws CarPlay turn arrows on the **monochrome** centre display of an analogue cluster. Others show them on the digital cockpit or on a small colour display, and Android Auto arrows on the monochrome display.
+- the first public project that draws CarPlay turn arrows on the **monochrome** centre display of an **MQB** analogue cluster. On the older PQ platform (Passat B7, TechniSat unit, a different monochrome cluster) [mst2-carplay-navigation-mfd](https://github.com/TsvetomirGT/mst2-carplay-navigation-mfd) did it a few days earlier. Others show them on the digital cockpit or on a small colour display, and Android Auto arrows on the monochrome display.
 
 If you know an earlier one, a pull request with the link is welcome.
+
+**Different head unit?** This package only fits Delphi 02xx. For TechniSat units (software ending in `T`) look at [mst2-cluster-nav](https://github.com/perkthefox/mst2-cluster-nav) (MQB with the digital Active Info Display) or [mst2-carplay-navigation-mfd](https://github.com/TsvetomirGT/mst2-carplay-navigation-mfd) (PQ with the monochrome display). Whether the first also draws on the monochrome display of an MQB analogue cluster is not documented there. They are not my projects and I have not tested them.
 
 [![Sample drive in the simulator](https://raw.githubusercontent.com/Unzensiert/vw-cluster-nav-symbols/main/demo.gif)](https://unzensiert.github.io/vw-cluster-nav-symbols/)
 
