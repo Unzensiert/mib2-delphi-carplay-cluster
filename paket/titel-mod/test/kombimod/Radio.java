@@ -44,6 +44,10 @@ final class Radio {
     private Steuerung s;
     private Attrappe[] attrappen = new Attrappe[3];
     int starts;
+    /** Modul (0..2), das sich im naechsten laufen() selbst abschaltet (laeuft() == false); -1 = keins. */
+    int selbstAus = -1;
+    /** Durchlauf, in dem das geschieht (1 = nach 2 s). */
+    int selbstAusRunde = 5;
 
     Radio(boolean uhrKaputt) throws Exception {
         this.uhrKaputt = uhrKaputt;
@@ -149,6 +153,7 @@ final class Radio {
             if (attrappen[i] != null) {
                 attrappen[i].ziel = runden;
                 attrappen[i].stoppen = ordentlich && !einer ? s : null;
+                attrappen[i].ausBei = i == selbstAus ? selbstAusRunde : Integer.MAX_VALUE;
                 einer = true;
             }
         }
@@ -156,6 +161,7 @@ final class Radio {
         u.setAccessible(true);
         u.invoke(s, new Object[0]);
         echt += ms;
+        selbstAus = -1;
         return this;
     }
 
@@ -193,7 +199,7 @@ final class Radio {
         return an("titel") && an("anruf") && an("navi");
     }
 
-    /** Kurzer Zustand je Modul, z. B. "titel an f=2 | anruf an | navi AUS(3 Starts ...) z=1". */
+    /** Kurzer Zustand je Modul, z. B. "titel an busy | anruf an | navi AUS(Modul hat sich selbst abgeschaltet)". */
     String stand() {
         StringBuffer b = new StringBuffer();
         for (int i = 0; i < M.length; i++) {
@@ -222,10 +228,19 @@ final class Radio {
         return f;
     }
 
-    /** Modul, das nichts tut. Nach "ziel" vollen Durchlaeufen endet der Prozess (Strom weg). */
+    /** Warum die Steuerung das Modul im letzten laufen() gestoppt hat (null = nie gestartet oder nicht gestoppt). */
+    String gestoppt(int modul) {
+        return attrappen[modul] == null ? null : attrappen[modul].gestoppt;
+    }
+
+    /**
+     * Modul, das nichts tut. Nach "ziel" vollen Durchlaeufen endet der Prozess (Strom weg).
+     * Ab Durchlauf "ausBei" meldet es laeuft() == false (Selbstabschaltung).
+     */
     static final class Attrappe implements Lebenszyklus {
         int fragen;
         int ziel = Integer.MAX_VALUE;
+        int ausBei = Integer.MAX_VALUE;
         Steuerung stoppen;
         String gestoppt;
 
@@ -245,7 +260,7 @@ final class Radio {
                 }
                 throw new Error("Radio aus");
             }
-            return true;
+            return fragen < ausBei;
         }
     }
 }

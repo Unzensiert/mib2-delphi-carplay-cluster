@@ -1,22 +1,10 @@
 # Navi mod: CarPlay turn arrows in the instrument cluster
 
-**HIGH RISK, because the driver part hooks into the reception of all iPhone data.** It runs permanently in the test car (as of 26 December 2026), but it has only done so for a short time and only in a single car. Only for: Touran 5T, Delphi MIB2 Standard, train `MST2_EU_VW_P0231D`, HMI H25.14.89 STD2Nav_EU. The scripts refuse any other version.
+**HIGH RISK, because the driver part hooks into the reception of all iPhone data.** It runs permanently in my car, but only in this single car. Only for: Touran 5T, Delphi MIB2 Standard, train `MST2_EU_VW_P0231D`, HMI H25.14.89 STD2Nav_EU. The scripts refuse any other version.
 
-## Status 26 December 2026
+## Status 29 December 2026
 
-**Confirmed in the car**
-- Arrows, distance and street appear, also on their own after a restart. With the earlier display (option 4), tested with Apple Maps and Google Maps.
-- Test show filmed while parked: the cluster draws diagonal and sharp arrows, roundabout with the exact exit, side streets, fork, exit, lanes and the bar.
-- New driver part `aae77805`: the iPhone accepts the extended identification (driver state 4 at the first attempt, no rejection, backlog 0, dropped 0). CarPlay ran normally.
-- New display (option 7): one drive in town of about 7 minutes with a third-party navigation app. Left, right, U-turn and destination were correct. Above 300 m the number of metres was shown, below it the bar.
-- The driver part fetches packets that were left behind. Since then, messages arrive about 7 ms apart instead of 2 s. CarPlay, music, calls and charging worked normally during this.
-- Update from an older version with `aktualisieren.sh`, and a restart with the power button. In the test car, the script started from an intermediate version with 38 classes. The script in the repository expects the last published version of 25 December 2026 with 32 classes. The path from 32 classes is only checked on the PC.
-- **Bar and lanes together** (test pictures while parked, 26.12.2026): drawn cleanly with 3 and with 6 lanes, nothing overlaps. Shown on a PC: arrow, bar and lanes in these pictures are byte for byte what option 7 sends on a real route.
-
-**Not yet driven in the car with option 7**
-- Roundabout, lanes, motorway exits and exit numbers, slight and sharp arrows, side streets. The cluster can draw them (test show). The conversion is only checked on the PC, the lanes with a real recording from Apple Maps. Whether the iPhone delivers them like this on the road is open: no lane message came on the test drive.
-- Apple Maps and Google Maps with option 7.
-- A call through Teams.
+Runs in my car every day for several days, in nearly every situation I drive in, without problems.
 
 **Noticed on the test drive** (from the log)
 - The app recalculated often, 8 times in 6 minutes. Each time "follow the road" without text was shown for 0.5 to 1 second. Once the display disappeared completely for half a second.
@@ -26,7 +14,6 @@
 - With an app that reports this much, the log in RAM only lasts for about 15 minutes of guidance per start of the unit. Restart the unit before a test drive.
 
 **Open**
-- Long-term test over several days, uninstall with `uninstall.sh` on the head unit.
 - The iPhone sometimes reports distances only every few seconds, once there were 15 s in between. The number of metres then jumps. The reason is not known.
 
 ## The 2-second bug in the stock driver
@@ -156,7 +143,7 @@ All values are only in RAM and are gone after a restart of the head unit. Street
 - If the iPhone rejects the extension, the head unit identifies itself as stock on the next attempt (automatic, immediate).
 - Three starts of less than about 20 seconds in a row: no mod until the head unit is restarted. This also happens if you quickly replug the iPhone three times. The arrows are then missing until you restart the head unit.
 - The driver part does not evaluate anything, it only copies. Errors in the evaluation happen in Java and are caught there.
-- The Java part counts crashes while it hooks itself into the HMI and in the first 60 seconds of the display, and switches itself off after three. If the head unit crashes repeatedly later, for example at the end of a route, please switch it off by hand.
+- Since 29 December 2026 the Java part no longer counts crashes over several starts. If the head unit crashes repeatedly, for example while showing a route: insert the SD card with `kombimod-aus` or run `aktivieren.sh navi aus`.
 - The trial start is valid only for exactly this library. After an update of the driver part, run `install-nativ.sh probe` again, do one drive with the iPhone, then `install-nativ.sh an`. This is how it went in the test car on 26 December 2026 (driver part `a80c4b9a` to `aae77805`).
 - If the iPhone rejects the extended identification, `status.sh` shows "Bis zum Neustart aus" (off until the restart), and `install-nativ.sh an` refuses. Then go back to the previous driver part in the folder `navi-mod-alt`. This folder is not in the repository. Create it yourself for the way back: a copy of `paket/navi-mod` from the previous commit with the library built there (`libkombinav.so`, CRC-32 a80c4b9a, 10144 bytes).
 - If the lane display fails three times, the Java part switches off only the lanes until the next start of the head unit. The arrows keep running, and the log says "Spuren abgeschaltet" (lanes switched off).

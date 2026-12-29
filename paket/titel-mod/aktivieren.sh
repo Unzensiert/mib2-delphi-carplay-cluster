@@ -24,8 +24,8 @@ if [ ! -f "$KM_DATA/$KM_MODUL-probe-ok" ] && [ -f "$KM_ROOT/dev/shmem/kombimod-$
   km_abbruch "$KM_MODUL ist eben erst gestartet. Eine Minute warten und noch einmal versuchen, NICHT neu starten. Kommt das nach 3 Minuten immer noch: Probestart gescheitert, dann Radio neu starten und /bin/sh $KM_SRC/install.sh $KM_MODUL"
 fi
 [ -f "$KM_DATA/$KM_MODUL-probe-ok" ] ||
-  km_abbruch "Kein erfolgreicher Probestart von $KM_MODUL (Datei $KM_MODUL-probe-ok fehlt). Nach einem Update: Radio neu starten, 2 min warten, noch einmal versuchen. Sonst erst /bin/sh $KM_SRC/install.sh $KM_MODUL, Neustart, 2 min warten."
+  km_abbruch "Kein erfolgreicher Probestart von $KM_MODUL (Datei $KM_MODUL-probe-ok fehlt). Erst /bin/sh $KM_SRC/install.sh $KM_MODUL, Radio neu starten, 2 min warten, dann noch einmal."
 echo an > "$KM_DATA/$KM_MODUL-an" && [ -f "$KM_DATA/$KM_MODUL-an" ] || km_abbruch "Schalterdatei $KM_MODUL-an nicht schreibbar"
 sync
-km_meldung "$KM_MODUL dauerhaft an (ab dem naechsten HMI-Start). Schaltet sich nach 3 Fehlstarts selbst ab."
+km_meldung "$KM_MODUL dauerhaft an (ab dem naechsten HMI-Start). Sofort aus ohne Telnet: SD-Karte mit leerer Datei kombimod-aus."
 km_ende

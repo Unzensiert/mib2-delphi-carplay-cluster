@@ -31,7 +31,7 @@ cd /sdc2/titel-mod
 /bin/sh aktivieren.sh anruf aus # off again
 ```
 
-First test the title mod successfully, then the call mod. Kill switch, crash counter, error counter and uninstall are shared, see `paket/titel-mod/INSTALL.md` and `paket/RECOVERY.md`.
+First test the title mod successfully, then the call mod. Kill switch, error counter and uninstall are shared, see `paket/titel-mod/INSTALL.md` and `paket/RECOVERY.md`.
 
 ## Open questions (can only be clarified in the car)
 

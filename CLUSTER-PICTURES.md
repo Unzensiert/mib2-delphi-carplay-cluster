@@ -86,7 +86,7 @@ The numbers are the recommendation of each lane, from left to right.
 
 ## Which symbol for which CarPlay maneuver?
 
-A suggestion based on these pictures. Driven so far: types 1 and 2 (left, right), 4 (U-turn) and 12 (arrived). The rest has **not been driven yet**.
+A suggestion based on these pictures.
 
 For highway exits the mod uses 13/32 and 13/224 with a side road straight on instead, so you can see the motorway continue.
 

@@ -1,6 +1,6 @@
 # Title mod: CarPlay track titles in the cluster
 
-**Runs permanently in the test car (as of 25.12.2026).** Titles, pause and source changes work, and new titles appear quickly. The everyday test over several days is still outstanding.
+**Runs permanently in my car, every day for several days.** Titles, pause and source changes work, and new titles appear quickly.
 
 **Important on the head unit:** Always start scripts with `/bin/sh`. The head unit does not find `sh` alone. In the examples, the mod card is in `/sdc2`. If it is in `/sdc1`, adjust the path. If the car has only one USB port, you have to swap the iPhone and the USB LAN adapter.
 
@@ -72,7 +72,7 @@ Switch off without uninstalling: `/bin/sh /sdc2/titel-mod/aktivieren.sh titel au
 |---|---|
 | Kill switch | Put an empty file `kombimod-aus` on the SD card (root directory). At startup, the mod then does not start. While running, it notices the file within 2 s and rolls itself back. |
 | Trial start | After `install.sh` the mod runs exactly once. It becomes permanent only after `aktivieren.sh`, and that only works if the trial start ran for 60 s without a restart of the HMI. |
-| Crash counter | Every start that does not survive 60 s counts if the next start follows within 10 minutes. After 3 such starts in a row, the mod switches itself off permanently (`titel-aus-grund`). If the HMI restarts within the same boot before the mod has settled, the mod switches itself off immediately. |
+| Restart of the HMI | If the HMI restarts within the same boot before the mod has run for 60 s, the mod switches itself off permanently (`*-aus-grund`). There is no counter over several starts of the unit any more (since 29 December 2026): short starts switch nothing off. Against a restart loop, use the SD card with `kombimod-aus`. |
 | Error counter | From 20 caught errors on, the mod switches itself off and restores the stock state of the cluster function. |
 | Stock behaviour | Every error ends with the stock text. The mod writes nothing into the stock lists of the HMI and does not shadow any stock class. |
 | Log | Only in RAM, `/dev/shmem/kombimod.status` (one line). Detailed only with the file `/dev/shmem/kombimod-debug`, at most 64 KiB. No titles, names or numbers. |
@@ -94,17 +94,17 @@ Without telnet, the SD card with `kombimod-aus` remains as the kill switch. Furt
 | Compilation against the real classes from `MIBHMI.jxe` and `delphi.jxe` (J9 Foundation library, source level 1.3, class format 46) | no errors |
 | Unit tests for text, shortening, umlauts, emoji, PPS parser, fuzzing with 2 × 20,000 random inputs | 9/9 |
 | Integration test: **real Delphi bytecode** of `CurrentStationInfo`, `CurrentStationInfo_Status`, `BAPString`, `BAPStageObserver`, `ASLDatapoolImpl` runs on the PC in a simulated environment. Checked: replacing, rolling back, other sources untouched, lengths and stop delay. | 11/11 |
-| Watchdog: trial start, crash counter, short trips, kill switch, broken counter files | 15/15 |
-| Watchdog with a wrong system time (every start begins in 2015): normal starts, short starts, crash loop, display marker, trial start | 24/24 |
+| Watchdog: trial start, short starts, kill switch, restart of the HMI, broken state files | 26/26 |
+| Watchdog with a wrong, correct and changing system time: never switches off because of short starts, also while showing | 27/27 |
 | Call module (`paket/anruf-mod/INSTALL.md`) against real Delphi bytecode | 13/13 |
 | Navi module, Java part (`paket/navi-mod/JAVA.md`): ring reader, decoder, fuzzing, integration against real Delphi bytecode | 73/73 |
-| Dry run of the scripts against copies of the stock files, with abort cases without changes, byte-by-byte uninstall, deliberately broken `cksum`, wrong gzip format, truncated check list, lock. Since 25.12.2026 also with a `mkdir` that fails in the temp folder, and without `sh` in the search path, as on the head unit | bash and mksh 82 OK each, plus update script 37 OK each / 0 errors (`test/trockenlauf-ergebnis.txt`) |
+| Dry run of the scripts against copies of the stock files, with abort cases without changes, byte-by-byte uninstall, deliberately broken `cksum`, wrong gzip format, truncated check list, lock. Since 25.12.2026 also with a `mkdir` that fails in the temp folder, and without `sh` in the search path, as on the head unit | bash and mksh 82 OK each, plus update script 110 OK each / 0 errors (`test/trockenlauf-ergebnis.txt`) |
 | Commands available on the head unit, taken from the firmware images (/proc/boot, /ffs, /extbin) | all commands used are present (gzip, cp, mv, rm, mkdir, sync, cat, mount); `cksum` is missing on the head unit, so the checksum is done with gzip |
 | Four reviews by Codex with a focus on crash causes | 44 findings, all checked by ourselves: 37 incorporated, 1 refuted, 3 can only be clarified in the car, 3 left as a low residual risk |
 
 **Test show (run and filmed in the car, 26.12.2026):** `navi-option.sh schau` shows 76 numbered images and 5 simulated approaches, `schau 12` holds only image 12, `test-aus` ends it. `navi-option.sh mithoeren` logs what the built-in navigation passes to the cluster. Only while parked.
 
-**Confirmed in the car (25 and 26.12.2026):** On 26.12., `aktualisieren.sh` replaced the 9 changed navi classes, starting from an intermediate version with 38 classes. The way from the published version with 32 classes has only been checked on the PC. `install.sh`, `aktivieren.sh`, `aktualisieren.sh`, `navi-option.sh` and `status.sh` run on the shell of the head unit, the checksums by gzip are correct, all three modules start by themselves after a restart. **Never run on the head unit so far:** `uninstall.sh`. **Earlier, titles often arrived only after 20 to 30 s.** Since the driver part of the navi mod fetches all waiting iPhone packets, they arrive quickly. Without the driver part, the delay can occur again.
+**Confirmed in the car (25 to 29.12.2026):** The update script of 26.12. replaced 9 navi classes. The present `aktualisieren.sh`, which replaces only the watchdog, ran on 29.12. without errors, and all three modules were on afterwards. `install.sh`, `aktivieren.sh`, `aktualisieren.sh`, `navi-option.sh` and `status.sh` run on the shell of the head unit, the checksums by gzip are correct, all three modules start by themselves after a restart. **Never run on the head unit so far:** `uninstall.sh`. **Earlier, titles often arrived only after 20 to 30 s.** Since the driver part of the navi mod fetches all waiting iPhone packets, they arrive quickly. Without the driver part, the delay can occur again.
 
 ## Rebuild (on the PC)
 

@@ -2,7 +2,7 @@
 
 Track titles, calls and turn arrows from CarPlay in the instrument cluster. Only for VW MIB2 Standard by Delphi with `MST2_EU_VW_P0231D`, HMI `H25.14.89` STD2Nav_EU. The scripts check this and otherwise stop without changing anything.
 
-**Status 26 December 2026:** All three parts run permanently in a single car (Touran 5T, cluster with a monochrome display), since 26 December with the new display (option 7) and the driver part `aae77805`. What of this has been checked in the car and what has not is described in `navi-mod/INSTALL.md`. In that car they were installed one after the other and with intermediate versions. The procedure here summarises this. In one go, it has only been checked on a PC against copies of the stock files.
+**Status 29 December 2026:** All three parts run permanently in a single car (Touran 5T, cluster with a monochrome display), since 26 December with the new display (option 7) and the driver part `aae77805`. In that car they were installed one after the other and with intermediate versions. The procedure here summarises this. In one go, it has only been checked on a PC against copies of the stock files.
 
 **At your own risk.** The head unit can become unusable. Never work on the head unit while driving.
 
@@ -20,8 +20,9 @@ In the examples, the card is in `/sdc2`. Every step needs the previous one to ha
 - **Fast:** Hold the power button for about 10 seconds, until the screen goes dark and the VW logo appears. Proven in the test car (26 December 2026). Reconnect telnet afterwards.
 - **Or:** Ignition off, lock the car, wait a good 2 minutes, ignition on.
 - Not by telnet: on related Delphi head units, `shutdown` only switches the unit off (not tried ourselves).
-- **Only restart when the head unit has been running for more than 2 minutes.** A mod part that ran for less than 60 seconds counts as a failed start. After three failed starts in a row, it switches itself off.
-- Since 26.12.2026 the system time of the head unit in the test car starts at 1 February 2015 at every start. The mods run normally with it. **But because of this every start that is too short counts, even with days in between: three times in a row under 2 minutes, and titles, calls and arrows switch themselves off** until `install.sh` runs again. Details: `navi-mod/JAVA.md`, section "Wrong system time".
+- **Short starts are not a problem** (since the version of 29 December 2026). The mod does not count them and does not switch itself off because of them.
+- Since 26.12.2026 the system time of the head unit in the test car starts at 1 February 2015 at every start. The mods run normally with it. Details: `navi-mod/JAVA.md`, section "Wrong system time".
+- **In return there is no automatic protection against a restart loop.** If the head unit keeps restarting because of the mod, insert an SD card with an empty file `kombimod-aus`. Keep such a card in the car.
 
 ## Stage 1: Track titles
 
@@ -70,24 +71,24 @@ If everything was fine:
 /bin/sh /sdc2/titel-mod/aktivieren.sh navi
 ```
 
-## Updating from an older version
+## Updating from the version of 26 December 2026 (option 7)
 
-Replace `titel-mod` and `navi-mod` on the card (keep `titel-mod/backup`) and put `navi-mod-alt` next to them. That is the previous driver part `a80c4b9a` for the way back. The repository contains no prebuilt binaries and does not contain this folder. Create it yourself: check out the previous commit, build it, and copy its whole folder `paket/navi-mod` (scripts and library together) to the card as `navi-mod-alt`. Its `libkombinav.so` has CRC-32 `a80c4b9a` and 10144 bytes. iPhone unplugged:
+Only one class changes. Titles, calls, arrows, the chosen option and the driver part stay as they are. Leave `navi-mod` on the card alone.
+
+1. On the card, replace only the folder `titel-mod` (keep `titel-mod/backup`).
+2. By telnet:
 
 ```sh
 /bin/sh /sdc2/titel-mod/aktualisieren.sh
-/bin/sh /sdc2/navi-mod/install-nativ.sh probe
 ```
 
-Restart the head unit. Use `status.sh` to wait until navi shows `probe-ok=ok` (do not restart again), then run `aktivieren.sh navi`. Drive a round with the iPhone and do not unplug it while doing so. If the driver state is 4 afterwards and the line "Bis zum Neustart aus" is missing:
+3. Restart the head unit. Done.
 
-```sh
-/bin/sh /sdc2/navi-mod/install-nativ.sh an
-```
+No trial start and no `aktivieren.sh`. At the end the script names the state of each module ("dauerhaft an" = permanently on). If the old counter had switched a module off, the script switches it on again. On any other version it aborts without changes (list `pruefsummen-alt.txt`).
 
-This is how it ran in the test car on 26 December 2026. There, `aktualisieren.sh` started from an intermediate version with 38 classes. In the repository, `aktualisieren.sh` expects exactly the last published version of 25 December 2026 with 32 classes (list `pruefsummen-alt.txt`). The way from 32 classes has only been checked on a PC. The script only replaces the changed navi classes. On any other version it aborts without changes. Titles and calls stay untouched.
+This is how it ran in the test car on 29 December 2026. The arrow classes there differ slightly (see `BUILDING.md`), so the exact path from the published version has only been checked on a PC.
 
-If the iPhone rejects the new driver part or CarPlay has problems: `/bin/sh /sdc2/navi-mod-alt/install-nativ.sh probe`, restart, check, then the same with `an`. The new display also runs with it, only without lanes and exit numbers.
+**From an older version** (25 December 2026, 32 classes, driver part `a80c4b9a`): first follow the steps in this section of the previous version of this repository (commit `ad00d62`), then the steps above. Or run `uninstall.sh`, restart, and install again. Note that `uninstall.sh` has never been run on a real unit.
 
 ## Switching off and uninstalling
 

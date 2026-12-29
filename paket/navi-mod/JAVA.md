@@ -37,11 +37,11 @@ The model is the title mod: no stock class is shadowed, **the HMI data pool is n
 
 **Switching off while the worker thread is stuck:** for navi and call, `stop()` additionally queues a roll-back on the BAP thread itself. From `stop()` on, the context no longer replaces anything.
 
-**Crash protection while showing:** The settling phase (60 s after the start) is usually over before the first route comes. That is why there is a second, persistent counter in the data folder:
+**Crash protection while showing:** The settling phase (60 s after the start) is usually over before the first route comes. That is why there is a second marker in the data folder:
 
 - Directly before the first installation into the stages, the worker thread writes `navi-zeigt-busy` (with `sync`). If that fails, nothing is shown. Before that, a read-only job checks whether anything can be shown at all (`Ausgabe.BEREIT`). If the stock navigation is guiding, no marker is created.
 - After a total of 60 s of display, `navi-zeigt-busy` and `navi-zeigt-fehl` disappear, and no new marker is created during this start. If the route is withdrawn normally before that, they disappear 5 s later; the next route then sets a new one.
-- If the marker is still there at the next start and is younger than 10 min, `navi-zeigt-fehl` counts up. The third time in a row, the watchdog switches `navi` off (`navi-aus-grund`). A single ignition-off during a route switches nothing off.
+- Since 29 December 2026 a marker that was left behind is only deleted at the next start, not counted. Switching the unit off during a route switches nothing off.
 
 **Clock jumps:** In all three modules, `laeuft()` only believes a standstill the third time. The settling phase counts 30 passes of 2 s instead of using the system clock. The navi module calculates with its own clock, which advances by at most 2 s per tick.
 
@@ -49,16 +49,17 @@ The model is the title mod: no stock class is shadowed, **the HMI data pool is n
 
 Cause (read from the stock software): the start program `RTCTimeSync` fetches the time from the clock of a companion processor. If that delivers nothing valid, it sets 1 February 2015, 07:00 as a fixed fallback. The unit corrects the time while running as soon as a valid one arrives. On 25.12.2026 it was still correct. When it recovers is not known.
 
-Consequences for the mod (reproduced on a PC with the classes from the car, tests `UhrSchutzTest`, `UhrHeuteTest`, `NaviUhrTest`):
-- **Normal starts are not affected.** 50 starts of a good minute or longer: all three modules stay on, no counter is left behind. The settling phase counts 30 passes, not the clock. Confirmed in the car: all three modules ran with this time.
-- **The 10 minute rule no longer works.** Every start marker that was left behind counts, no matter how many days lie in between. Three starts in a row that end before the settling phase switch off titles, calls and arrows until `install.sh` runs again for each module. A single normal start in between resets the counter.
-- **"Short" means:** the unit ran for less than about 1.5 to 2 minutes in total. The only measured value: navi had not settled after 63 seconds of system run time.
-- **Navi in addition:** if the unit goes off three times during the first 60 seconds of a display, navi switches itself off. Drives without navigation do not reset this counter, only a display that ran for 60 seconds or ended regularly.
-- **The mod is never stopped in an orderly way.** The stock software does not call the stop method of its bundles. A marker that was left behind is therefore no proof of a crash, and without a clock a harmless short start and a crash cannot be told apart.
-- Trial start, scripts, driver part and the arrival time in the cluster do not depend on this time.
-- If the time changes from wrong to correct between two starts, a marker that was left behind does not count. This is a small gap in the protection.
+Consequences up to the version of 26 December 2026 (reproduced on a PC with the classes from the car): the rule "a failed start only counts if the next one follows within 10 minutes" no longer worked. Every marker that was left behind counted, and three starts in a row under about 2 minutes switched off titles, calls and arrows. The stock software never stops its bundles in an orderly way, so a marker that was left behind is no proof of a crash. Without a clock, a harmless short start and a crash cannot be told apart.
 
-**Until this is changed:** do not switch the unit off or restart it three times in a row within 2 minutes of switching it on. A remedy has been designed and tested but is not installed (only `Waechter.java`): without a usable clock, the third time only skips that one start, and only the fifth switches off for good.
+**Since 29 December 2026** the counter over several starts is gone. `Waechter.vorStart` only deletes markers that were left behind. The mod never switches itself off because of short starts, with any clock. Tests: `WaechterTest` (26), `UhrTest` (21), `NaviUhrTest` (6).
+
+What remains:
+- the kill switch (empty file `kombimod-aus` on the SD card), now the only protection against a restart loop that works without telnet,
+- the trial start and `aktivieren.sh` for a new installation,
+- switching off for good if the HMI restarts within the same boot before the mod has run for 60 s (markers in RAM, independent of the clock),
+- a module switching itself off after too many errors of its own.
+
+Open: whether the kill switch works early enough if the card is already inserted when the unit starts. To check without driving: insert the card with `kombimod-aus`, restart the unit, then `cat /dev/shmem/kombimod.status`. Expected: "nicht gestartet (Notschalter auf SD-Karte)" (not started, kill switch on the SD card).
 
 **Log:** The status line also gives the stock value 3010002 (CarPlay navigation) as „an“ (on) or „aus“ (off), again at every change. It is only read and influences nothing. It is read only while a route is pending.
 
@@ -108,7 +109,7 @@ The basis is the test show in the car: the mono cluster draws element 13 in 45-d
 - `Mitschrift`: status fields 2 and 14 to 20 and maneuver field 12 are in the log as numbers, no names except that of the app.
 - `Schau`: the test show (`navi-option.sh schau`).
 
-**In the car (26.12.2026):** see `INSTALL.md`, section Status. Roundabouts, lanes, exits, fine directions and side streets have not been driven with a real route yet.
+**In the car:** see `INSTALL.md`, section Status.
 
 **Known remaining issues**
 - If the app often reports a recalculation (states 6, 5, 6, 1; 8 times in 6 minutes on the test drive), "follow the road" is shown for 0.5 to 1 second each time. If a read pass ends exactly in state 5, the display is withdrawn completely for that moment.
@@ -128,14 +129,16 @@ Call: `bash work/test-navi.sh`, log `work/test-navi-ergebnis.txt`. Scripts: `bas
 |---|---|
 | `TextTest` | `OK (9 tests)` |
 | `titel.EinbauTest` | `OK (11 tests)` |
-| `WaechterTest` | `OK (15 tests)` |
+| `WaechterTest` | `OK (26 tests)` |
+| `UhrTest` | `OK (21 tests)` |
+| `navi.NaviUhrTest` | `OK (6 tests)` |
 | `AnrufTest` | `OK (13 tests)` |
 | `navi.RouteTest`, including fuzzing of the decoder with 60,000 and the ring reader with 25,000 inputs | `OK (39 tests)` |
 | `navi.NaviEinbauTest` | `OK (34 tests)` |
-| Dry run bash | 82 OK, update script 37 OK, `Fehler: 0` (errors: 0) |
-| Dry run mksh | 82 OK, update script 37 OK, `Fehler: 0` (errors: 0) |
+| Dry run bash | 82 OK, update script 110 OK, `Fehler: 0` (errors: 0) |
+| Dry run mksh | 82 OK, update script 110 OK, `Fehler: 0` (errors: 0) |
 
-As of 26.12.2026 with 39 classes. mksh is closely related to the pdksh of the head unit, but it is not the same shell. Run the tests one after another: on a busy PC the worker thread does not get its turn for seconds.
+As of 29.12.2026 with 39 classes. mksh is closely related to the pdksh of the head unit, but it is not the same shell. Run the tests one after another: on a busy PC the worker thread does not get its turn for seconds.
 
 Cross-check (`work/mutation-navi.py`, log `work/mutation-navi.txt`): nine places were broken one at a time (priority twice, roll-back twice, send throttle, roll-back in `stop()`, replacing after `stop()`, crash marker not written, marker not deleted after 60 s). `NaviEinbauTest` detects it every time.
 

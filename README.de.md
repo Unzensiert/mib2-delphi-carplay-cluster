@@ -43,32 +43,15 @@ Die Skripte vergleichen Prüfsummen und verweigern jeden anderen Stand. **Diese 
 
 **Bitte beachten:** Das ist ein Hobbyprojekt. Ich verkaufe nichts, codiere und installiere nichts für andere und prüfe auch nicht, ob dein Auto passt. Vergleiche deinen Stand mit der Tabelle oben: Ist er nicht genau gleich, funktioniert es bei dir nicht.
 
-## Stand 26.12.2026
+## Stand 29.12.2026
 
 Was sich geändert hat: [CHANGELOG.md](CHANGELOG.md) (englisch).
 
-**Im Auto bestätigt**
-
-- Alle drei Module starten nach einem Neustart von selbst.
-- Titel, Pause und Quellenwechsel, eingehende und ausgehende Anrufe.
-- Pfeile mit Apple Karten und Google Maps, mit der alten Anzeige (Option 4). Links, rechts, geradeaus, Kreisverkehr, Wenden und Ziel zeichnet das Kombi richtig.
-- Die neue Anzeige (Option 7) auf einer Stadtfahrt von rund 7 Minuten mit der Navi-App eines Drittanbieters: Links, rechts, Wenden und Ziel stimmten. Über 300 m stand die Meterzahl, darunter der Balken.
-- Der neue Treiberteil: Das iPhone nimmt die erweiterte Anmeldung beim ersten Versuch an. CarPlay lief normal.
-- Im Stand zeichnet das Kombi alle neuen Symbole (leichte und scharfe Pfeile, Kreisverkehr-Ausfahrten, Nebenstraßen, Gabelung, Ausfahrt, Spuren): siehe [CLUSTER-PICTURES.md](CLUSTER-PICTURES.md).
-- Balken und Spuren zusammen, als Testbilder im Stand: mit 3 und mit 6 Spuren sauber gezeichnet.
-- Telnet geht auf diesem 02xx-Gerät als root ohne Passwort, sobald ein USB-LAN-Adapter steckt.
-
-**Im Auto noch nicht geprüft**
-
-- **Option 7 mit einer echten Route durch einen Kreisverkehr, mit Spuren, Autobahn-Ausfahrten, Ausfahrtnummern, leichten oder scharfen Kurven und Nebenstraßen.** Die Umrechnung aus den CarPlay-Daten ist nur am PC getestet. Auf der Testfahrt kam nichts davon vor.
-- Apple Karten und Google Maps mit Option 7, ein Anruf über Teams.
-- Langzeitverhalten. Der Mod läuft erst seit Kurzem und nur in einem Auto.
-- `uninstall.sh` lief noch nie auf einem echten Radio, nur gegen Kopien der Werksdateien.
-- Im veröffentlichten Quellcode fehlt aus Lizenzgründen eine kleine Kreisverkehr-Regel, die im Testauto enthalten ist (siehe [BUILDING.md](BUILDING.md)). Diese Fassung ist nur am PC getestet.
+Titel, Anrufe und Pfeile laufen in meinem Auto seit einigen Tagen täglich, in fast jeder Situation, die beim Fahren vorkommt, ohne Probleme. Alle drei Module starten nach einem Neustart von selbst. Der Rückweg steht in [`paket/RECOVERY.md`](paket/RECOVERY.md).
 
 **Bekannte Eigenheiten**
 
-- **Falsche Systemzeit:** Im Testauto beginnt die Systemzeit des Radios seit einem Neustart über den Ein/Aus-Knopf bei jedem Start am 01.02.2015. Im normalen Betrieb stört das nicht. Drei Starts hintereinander, die je unter etwa 2 Minuten dauern, schalten aber alle drei Module ab, bis man sie per Telnet wieder einschaltet. Siehe [`paket/navi-mod/JAVA.md`](paket/navi-mod/JAVA.md).
+- **Falsche Systemzeit:** Im Testauto beginnt die Systemzeit des Radios seit einem Neustart über den Ein/Aus-Knopf bei jedem Start am 01.02.2015. Der Mod läuft damit normal. Bis zur Fassung vom 26.12. konnten drei kurze Starts hintereinander (je unter etwa 2 Minuten) alle drei Module abschalten. Diesen Zähler gibt es nicht mehr. **Gegen eine Neustart-Schleife hilft ohne Telnet nur eine SD-Karte mit einer leeren Datei `kombimod-aus`.** Leg dir so eine Karte ins Auto. Siehe [`paket/navi-mod/JAVA.md`](paket/navi-mod/JAVA.md).
 - Rechnet eine App oft neu, steht jedes Mal bis zu einer Sekunde „Straße folgen“. Direkt nach einer Neuberechnung kommt der Pfeil früh, auch über 300 m.
 - Unter 10 m steht nur der Pfeil, ohne Zahl und Balken.
 - Das iPhone meldet Entfernungen teils nur alle paar Sekunden (einmal nach 15 s). Die Meterzahl kann also springen.

@@ -45,32 +45,15 @@ The scripts compare checksums and refuse to install on anything else. **Do not r
 
 **Please note:** This is a hobby project. I don't sell anything, I don't code or install this for anyone, and I can't check whether your car is compatible. Compare your version with the table above: if it is not exactly the same, this will not work for you.
 
-## Status (26 December 2026)
+## Status (29 December 2026)
 
 What changed: [CHANGELOG.md](CHANGELOG.md).
 
-**Confirmed in the car**
-
-- All three modules start on their own after a restart.
-- Titles, pause and source changes; incoming and outgoing calls.
-- Arrows with Apple Maps and Google Maps, using the old display (option 4). Left, right, straight on, roundabout, U-turn and destination are drawn correctly.
-- The new display (option 7) on one city drive of about 7 minutes with a third-party navigation app: left, right, U-turn and destination were correct, with the distance as a number above 300 m and as a bar below.
-- The new driver part: the phone accepts the extended registration on the first attempt. CarPlay worked normally.
-- While parked, the cluster draws all the new symbols (slight and sharp arrows, roundabout exits, side roads, fork, exit, lanes): see [CLUSTER-PICTURES.md](CLUSTER-PICTURES.md).
-- Bar and lanes together, as test pictures while parked: drawn cleanly with 3 and with 6 lanes.
-- Telnet works as root without a password on this 02xx unit once a USB LAN adapter is plugged in.
-
-**Not checked in the car yet**
-
-- **Option 7 with a real route through a roundabout, with lanes, motorway exits, exit numbers, slight or sharp turns and side roads.** The conversion from CarPlay data has only been tested on a PC. The test drive had none of these.
-- Apple Maps and Google Maps with option 7, a call through Teams.
-- Long-term behaviour. It has only been running for a short time, in one car.
-- `uninstall.sh` has never been run on a real unit, only against copies of the original files.
-- The published source leaves out one small roundabout rule that is in the test car (licence reasons, see [BUILDING.md](BUILDING.md)). This variant has only been tested on a PC.
+Titles, calls and arrows have been running in my car every day for several days, in nearly every situation I drive in, without problems. All three modules start on their own after a restart. For the way back, see [`paket/RECOVERY.md`](paket/RECOVERY.md).
 
 **Known quirks**
 
-- **Wrong system time:** in the test car the system time of the unit starts at 1 February 2015 at every start since a restart with the power knob. Normal use is not affected. But three starts in a row that each last under about 2 minutes switch off all three modules until they are enabled again by telnet. See [`paket/navi-mod/JAVA.md`](paket/navi-mod/JAVA.md).
+- **Wrong system time:** in the test car the system time of the unit starts at 1 February 2015 at every start since a restart with the power knob. The mod runs normally with it. Up to the version of 26 December, three short starts in a row (each under about 2 minutes) could switch off all three modules. That counter is gone. See [`paket/navi-mod/JAVA.md`](paket/navi-mod/JAVA.md).
 - With an app that recalculates the route often, the cluster shows "follow the road" for up to a second each time. Right after a recalculation the arrow appears early, also above 300 m.
 - Below 10 m only the arrow is shown, without number and bar.
 - The iPhone sometimes reports a new distance only every few seconds (once after 15 s), so the number can jump.
@@ -86,12 +69,14 @@ The library keeps reading after each wake-up until nothing is left. Messages now
 
 ## Safety features
 
-One-shot trial start for every module, crash counters, an SD card kill switch (`kombimod-aus`), fallback to stock identification if the phone rejects the extension, stale route data is not shown as an arrow, and a rollback of the one stock file that is changed (`bundles.properties`).
+One-shot trial start for every module, an SD card kill switch (`kombimod-aus`), switching off after too many errors, fallback to stock identification if the phone rejects the extension, stale route data is not shown as an arrow, and a rollback of the one stock file that is changed (`bundles.properties`).
+
+**There is no automatic protection against a restart loop.** If the unit keeps restarting, the SD card with an empty file `kombimod-aus` is the way out without telnet. Keep one in the car.
 
 ## Tests on a PC
 
 - 28 tests run the native part in a small ARM interpreter **together with the original driver code**, including rejection by the phone, overflow, random messages and the 2-second bug.
-- 145 tests run the Java part against the original HMI classes, including fuzzing.
+- 159 tests run the Java part against the original HMI classes, including fuzzing.
 - The install, update and uninstall scripts run against copies of the original files in bash and mksh.
 
 You need your own firmware files to run them. A few comparison tests are skipped here because they need older builds of the library.

@@ -2,6 +2,20 @@
 
 Newest first. "In the car" always means the one test car (Touran 5T, monochrome cluster).
 
+## 29 December 2026: short starts no longer switch the mod off
+
+### Changed
+
+- **The counter over several starts is gone** (`Waechter.java`, one class). Before, three starts in a row that ended before the mod had settled switched off titles, calls and arrows for good. With the wrong system time described below, harmless short starts were enough. Now a marker that was left behind is only deleted, never counted.
+- **`aktualisieren.sh`** updates from the previous published state (option 7, 39 classes). It replaces only this one class, needs no trial start, keeps all settings, and switches modules back on that the old counter had switched off. On any other state it stops without changes.
+
+### What this means
+
+- **There is no automatic protection against a restart loop any more.** If the unit keeps restarting because of the mod, insert an SD card with an empty file `kombimod-aus`, or use telnet. Keep such a card in the car.
+- Still there: the kill switch, the trial start of a new installation, switching off when the HMI restarts within the same boot before the mod has settled, and switching off after too many errors of its own.
+
+The mod has been running in my car every day for several days without problems. This update is now installed there too: it ran without errors, and all three modules were on after the restart.
+
 ## 26 December 2026, later: checks after the first drive
 
 No change to the code that runs in the car. New tests and documentation only.

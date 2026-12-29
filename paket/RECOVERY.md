@@ -13,8 +13,9 @@ Levels from the most harmless to the most involved. Always start with the lowest
 - **Fast:** Hold the power button for about 10 seconds, until the screen goes dark and the VW logo appears. Proven in the test car (26 December 2026). Reconnect Telnet afterwards.
 - **Or:** Ignition off, lock the car, wait a good 2 minutes, ignition on.
 - Not by Telnet: on related Delphi head units, `shutdown` only switches the unit off (not tried ourselves).
-- **Only restart when the head unit has been running for more than 2 minutes.** A mod part that ran for less than 60 seconds counts as a failed start. After three failed starts in a row, it switches itself off.
-- Since 26.12.2026 the system time of the head unit in the test car starts at 1 February 2015 at every start. The mods run normally with it. **But because of this every start that is too short counts, even with days in between: three times in a row under 2 minutes, and titles, calls and arrows switch themselves off** until `install.sh` runs again. Details: `navi-mod/JAVA.md`, section "Wrong system time".
+- **Short starts are not a problem** (since the version of 29 December 2026). The mod does not count them and does not switch itself off because of them.
+- Since 26.12.2026 the system time of the head unit in the test car starts at 1 February 2015 at every start. The mods run normally with it. Details: `navi-mod/JAVA.md`, section "Wrong system time".
+- **In return there is no automatic protection against a restart loop.** If the head unit keeps restarting because of the mod, insert an SD card with an empty file `kombimod-aus`. Keep such a card in the car.
 
 ## 0. Test the emergency access first (without the mod, on the unmodified head unit)
 
@@ -159,7 +160,7 @@ If the head unit neither starts far enough for an SD update nor is reachable via
 
 | Component | What can go wrong | Worst case | Level |
 |---|---|---|---|
-| Title mod, Java classes (`TestInterface-H25.14.89/`) | Error in the mod | The mod switches itself off (error counter, trial start, crash counter). Cluster shows "Apple CarPlay". | 1, otherwise 2 |
+| Title mod, Java classes (`TestInterface-H25.14.89/`) | Error in the mod | The mod switches itself off (error counter, trial start). Cluster shows "Apple CarPlay". | 1, otherwise 2 |
 | Title mod, `bundles.properties` | H25 does check the file after all (open) and reacts like 08xx does for runHMI.sh, with "Emergency Update"/EMB | Head unit starts into the emergency update | 2 if Telnet still works, otherwise 3 |
 | Title mod, class directory is not accepted by J9 | Bundle does not start, error message in the log | Stock behaviour | none needed, 2 only for cleaning up |
 | Navigation mod, driver part (`bin/mm-ipod`, `kombinav/`) | iPhone rejects it, or the iPhone driver crashes | CarPlay fails. Whether the head unit restarts in this case is open (never happened in testing). Kill switch and short-run counter take effect the next time the iPhone is plugged in. | 1, otherwise 2 |

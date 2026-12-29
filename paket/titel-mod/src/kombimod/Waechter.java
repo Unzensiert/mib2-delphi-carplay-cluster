@@ -6,16 +6,17 @@ import java.io.FileOutputStream;
 import java.util.StringTokenizer;
 
 /**
- * Schutzlogik, nur java.*: Notschalter, Schreibtest, Probestart, Absturzzaehler.
+ * Schutzlogik, nur java.*: Notschalter, Schreibtest, Probestart, Neustart der Bedienoberflaeche im selben Boot.
+ * Den Absturzzaehler ueber mehrere Starts gibt es seit dem 26.12.2026 nicht mehr, siehe vorStart.
  *
  * Dateien im Datenordner (Standard /extbin/apps/kombimod/), je Modul m:
  *   m-an          dauerhaft eingeschaltet (legt aktivieren.sh an, nur nach erfolgreichem Probestart)
  *   m-probe       genau ein Probestart (legt install.sh an; wird beim Start sofort geloescht)
  *   m-probe-ok    der Probestart lief 60 s ohne Neustart der HMI
  *   m-busy        dieser Start ist noch nicht eingeschwungen (Inhalt: Startzeit in ms)
- *   m-fehlstarts  Anzahl nicht eingeschwungener Starts in Folge
+ *   m-fehlstarts  frueher: Anzahl nicht eingeschwungener Starts in Folge. Wird nur noch geloescht.
  *   m-zeigt-busy  erstes Anzeigen im Kombi laeuft und ist noch nicht ueberstanden (Zeit in ms)
- *   m-zeigt-fehl  Anzahl Starts in Folge, die waehrend/kurz nach dem ersten Anzeigen endeten
+ *   m-zeigt-fehl  frueher: Starts in Folge, die beim ersten Anzeigen endeten. Wird nur noch geloescht.
  *   m-aus-grund   warum sich das Modul abgeschaltet hat
  * RAM (/dev/shmem): kombimod-m-lief (Modul lief in diesem Boot), kombimod-m-ok (eingeschwungen).
  */
@@ -100,36 +101,19 @@ public final class Waechter {
         if (existiert(ram + "kombimod-" + m + "-lief") && !existiert(ram + "kombimod-" + m + "-ok")) {
             return abschalten(m, "HMI-Neustart vor dem Einschwingen");
         }
-        if (existiert(busy)) {
-            long t = zahl(lesen(busy), -1);
-            boolean folge = t < 0 || jetzt < t || jetzt - t < FOLGE_MS;
-            if (folge) {
-                int n = (int) zahl(lesen(zaehler), 0) + 1;
-                schreiben(zaehler, String.valueOf(n));
-                if (n >= MAX_FEHLSTARTS) {
-                    return abschalten(m, n + " Starts in Folge nicht eingeschwungen");
-                }
-            } else {
-                loeschen(zaehler);
-            }
-            loeschen(busy);
-        }
-        /* Eigener Zaehler fuer Abstuerze beim Anzeigen: das Einschwingen (60 s) ist dann oft laengst vorbei.
-           Dauerhaft, weil nach einem Absturz der HMI vermutlich das ganze Geraet neu startet (RAM leer). */
-        String zeigt = daten + m + "-zeigt-busy";
-        if (existiert(zeigt)) {
-            long t = zahl(lesen(zeigt), -1);
-            if (t < 0 || jetzt < t || jetzt - t < FOLGE_MS) {
-                int n = (int) zahl(lesen(daten + m + "-zeigt-fehl"), 0) + 1;
-                schreiben(daten + m + "-zeigt-fehl", String.valueOf(n));
-                if (n >= MAX_FEHLSTARTS) {
-                    return abschalten(m, n + " Abstuerze in Folge beim Anzeigen");
-                }
-            } else {
-                loeschen(daten + m + "-zeigt-fehl");
-            }
-            loeschen(zeigt);
-        }
+        /*
+         * Liegengebliebene Startmarken werden nicht mehr gezaehlt (Entscheidung des Fahrzeughalters, 26.12.2026).
+         * Grund: Bei ungueltiger Uhr des Zusatzrechners beginnt die Systemzeit des Radios bei jedem Start wieder am
+         * 01.02.2015 07:00 UTC, der Abstand zweier Starts ist dann nicht messbar. Die Werkssoftware beendet den Mod
+         * nie ordentlich, eine liegengebliebene Marke entsteht also auch bei jedem harmlosen kurzen Start. Drei kurze
+         * Starts in Folge haetten sonst alle Module dauerhaft abgeschaltet. Gegen eine echte Absturzschleife hilft
+         * der Notschalter: leere Datei kombimod-aus auf der SD-Karte. Weiter erkannt wird der Neustart der
+         * Bedienoberflaeche im selben Boot (oben), das haengt nicht an der Uhr.
+         */
+        loeschen(busy);
+        loeschen(zaehler);
+        loeschen(daten + m + "-zeigt-busy");
+        loeschen(daten + m + "-zeigt-fehl");
         boolean istProbe = false;
         if (!existiert(an)) {
             if (!existiert(probe)) {

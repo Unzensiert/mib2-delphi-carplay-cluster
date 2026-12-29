@@ -3,7 +3,7 @@
 85ee3045 280 kombimod/Lebenszyklus.class
 839fe20c 1913 kombimod/Log.class
 9175246f 3467 kombimod/Steuerung.class
-c3e0cb70 6298 kombimod/Waechter.class
+736b8f45 5775 kombimod/Waechter.class
 43da6f18 1968 kombimod/anruf/Anrufe.class
 7c021a2a 1345 kombimod/anruf/Kern$1.class
 81d90cf7 1609 kombimod/anruf/Kern$2.class
